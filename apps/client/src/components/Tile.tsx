@@ -5,12 +5,12 @@ import stateContext from '../internal';
 import displayPositionsContext from '../displayPositionsContext';
 import BackOfCard from './BackOfCard';
 import cardFlipContext from '../cardFlipContext';
-import type { BoardInitTile } from './BoardInitState';
+import { tileState, type Tile as TileData } from '@monopoly/shared';
 
 interface TileProps {
-  initState: BoardInitTile;
   id: number;
   position: string;
+  tile?: TileData;
 }
 
 // Renders the tokens of every player currently standing on this tile. Each token
@@ -44,7 +44,8 @@ function PlayerTokens({ tileId }: { tileId: number }) {
   );
 }
 
-function Tile({ initState, id, position }: TileProps) {
+function Tile({ id, position, tile: propsTile }: TileProps) {
+  const tile = propsTile ?? tileState[id];
   const { state } = useContext(stateContext);
   const { cardsBack, dispatch } = useContext(cardFlipContext);
 
@@ -61,7 +62,9 @@ function Tile({ initState, id, position }: TileProps) {
     && Object.prototype.hasOwnProperty.call(state.boardState.ownedProps, id);
   const owned = isOwned ? state.boardState.ownedProps[id] : undefined;
 
-  if (!cardsBack[id].clicked) {
+  if (!cardsBack[id]?.clicked) {
+    const isCompany = typeof tile.price === 'number';
+
     return (
       <article role="presentation" onClick={handleCardClick} className={`Tile tile${id} ${position}`} id={String(id)}>
         {owned
@@ -74,13 +77,13 @@ function Tile({ initState, id, position }: TileProps) {
           )
           : null}
         {owned && owned.mortgaged
-          ? <div className="tile__mortgaged" title="Mortgaged — collects no rent">M</div>
+          ? <div className="tile__mortgaged" title="Заложено — не приносит аренду">З</div>
           : null}
         {owned && owned.houses > 0
           ? (
             <div
               className="tile__buildings"
-              title={owned.houses === 5 ? 'Hotel' : `${owned.houses} house${owned.houses > 1 ? 's' : ''}`}
+              title={owned.houses === 5 ? 'Штаб-квартира' : `${owned.houses} филиал(а)`}
             >
               {owned.houses === 5
                 ? <span className="tile__building tile__building--hotel" />
@@ -90,22 +93,44 @@ function Tile({ initState, id, position }: TileProps) {
             </div>
           )
           : null}
-        {initState.color && initState.color !== 'railroad'
+        {isCompany
           ? (
             <>
-              <div className="tile__color-box" style={{ backgroundColor: initState.color }} />
+              {tile.colorHex ? (
+                <div className="tile__color-box" style={{ backgroundColor: tile.colorHex }} />
+              ) : null}
               <div className="tile__wrapper">
-                <p className="tile__street-name">{initState.streetName}</p>
+                <p className="tile__street-name">{tile.streetName}</p>
+                {tile.logo ? (
+                  <img
+                    className="tile__logo"
+                    src={`/logos/${tile.logo}`}
+                    alt={tile.streetName}
+                    loading="lazy"
+                  />
+                ) : null}
                 <PlayerTokens tileId={id} />
-                <p className="tile__price">{`$${initState.price}M`}</p>
+                <p className="tile__price">{`$${tile.price}`}</p>
               </div>
             </>
           )
           : (
             <div className="tile__special--wrapper">
-              <p className="tile__special-name">{initState.streetName}</p>
+              <p className="tile__special-name">{tile.streetName}</p>
+              {tile.logo ? (
+                <img
+                  className="tile__logo"
+                  src={`/logos/${tile.logo}`}
+                  alt={tile.streetName}
+                  loading="lazy"
+                />
+              ) : null}
               <PlayerTokens tileId={id} />
-              <p className="tile__special--price">{initState.price ? `$${initState.price}M` : ''}</p>
+              {tile.taxAmount ? (
+                <p className="tile__special--price">{`$${tile.taxAmount}`}</p>
+              ) : tile.taxPercent ? (
+                <p className="tile__special--price">{`${tile.taxPercent}%`}</p>
+              ) : null}
             </div>
           )}
       </article>

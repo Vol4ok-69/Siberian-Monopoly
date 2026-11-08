@@ -9,39 +9,40 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 180%;
-  height: 185%;
+  width: 190%;
+  height: 220%;
   text-align: center;
   border: 1px solid black;
   position: absolute;
-  top: -85%;
-  left: -40%;
+  top: -100%;
+  left: -45%;
   z-index: 1;
   background: rgb(191, 234, 163);
-  padding-bottom: 0.4vmin;
+  padding-bottom: 0.5vmin;
+  box-sizing: border-box;
 }
 
 .tile-back__tile__horizontal--top {
   position: absolute;
   top: 0;
-  left: -40%;
+  left: -45%;
 }
 
 .tile-back__tile__vertical--right {
   position: absolute;
-  top: -42.5%;
-  left: -80%;
+  top: -60%;
+  left: -90%;
 }
 
 .tile-back__tile__horizontal--bottom {
   position: absolute;
   bottom: 0;
-  left: -40%;
+  left: -45%;
 }
 
 .tile-back__tile__vertical--left {
   position: absolute;
-  top: -42.5%;
+  top: -60%;
   left: 0;
 }
 
@@ -59,19 +60,29 @@
   padding: 0.25vmin 0vmin;
   background: rgb(255, 255, 255, 0.50);
   line-height: 2vmin;
-  word-break: break-all;
+  word-break: break-word;
   white-space: nowrap;
-  font-size: 1.1vmin;
+  font-size: 1.05vmin;
+}
+
+.tile-back__logo {
+  max-width: 60%;
+  max-height: 3vmin;
+  object-fit: contain;
+  margin: 0.2vmin auto;
+  display: block;
 }
 
 .tile-back__prices {
   display: flex;
-  margin: 0.5vmin 0vmin;
-  font-size: 1vmin;
+  justify-content: center;
+  gap: 1vmin;
+  margin: 0.3vmin 0vmin;
+  font-size: 0.95vmin;
+  font-weight: 600;
 }
 
 .tile-back__price {
-  margin-right: 0.5vmin;
 }
 
 .tile-back__rent {
@@ -79,23 +90,26 @@
 
 .tile-back__line {
   width: 95%;
-  margin-bottom: 0.5vmin;
+  margin-bottom: 0.3vmin;
   border-top: 1px solid black;
 }
 
 .tile-back__details--wrapper {
-  width: 90%;
+  width: 92%;
   text-align: left;
   display: flex;
   justify-content: space-between;
+  margin-bottom: 0.1vmin;
 }
 
 .tile-back__details {
-  font-size: 1vmin;
+  font-size: 0.88vmin;
+  line-height: 1.2;
 }
 
 .tile-back__details--price {
-  font-size: 1vmin;
+  font-size: 0.88vmin;
+  font-weight: 600;
 }
 
 .tile-back__buttons {
@@ -121,7 +135,7 @@
   border: 1px solid black;
   border-radius: 0.25vmin;
   color: black;
-  font-size: 1vmin;
+  font-size: 0.95vmin;
   line-height: 1.1;
   white-space: nowrap;
   cursor: pointer;
@@ -135,14 +149,15 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
 /* Ownership status shown on the flipped card face. */
 .tile-back__mortgaged {
   width: 94%;
-  margin: 0.3vmin 0;
+  margin: 0.2vmin 0;
   padding: 0.15vmin 0;
   color: #b00020;
   font-weight: 700;
-  font-size: 1vmin;
+  font-size: 0.95vmin;
   letter-spacing: 0.1vmin;
   text-align: center;
   background: rgba(176, 0, 32, 0.12);
@@ -151,7 +166,7 @@
 }
 
 .tile-back__houses {
-  margin: 0.25vmin 0;
-  font-size: 1.1vmin;
+  margin: 0.2vmin 0;
+  font-size: 1vmin;
   text-align: center;
 }

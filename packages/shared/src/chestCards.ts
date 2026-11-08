@@ -1,63 +1,62 @@
 import type { GameCard } from './types';
 
-// Community Chest deck, adapted from the classic Monopoly cards to this board's
-// tile layout and "$X M" money style.
+// Community Chest deck, adapted to this board's tile layout.
 const chestCards: GameCard[] = [
   {
-    message: 'Advance to GO and collect $200M.',
+    message: 'Advance to GO and collect $200.',
     moveToTile: 0,
     reward: 200,
   },
   {
-    message: 'Bank error in your favour. Collect $200M.',
+    message: 'Bank error in your favour. Collect $200.',
     reward: 200,
   },
   {
-    message: "Doctor's fees. Pay $50M.",
+    message: "Doctor's fees. Pay $50.",
     penalty: 50,
   },
   {
-    message: 'From the sale of stock you get $50M.',
+    message: 'From the sale of stock you get $50.',
     reward: 50,
   },
   {
-    message: 'Go directly to jail. Do not pass GO, do not collect $200M.',
+    message: 'Go directly to jail. Do not pass GO, do not collect $200.',
     goToJail: true,
   },
   {
-    message: 'Your holiday fund matures. Receive $100M.',
+    message: 'Your holiday fund matures. Receive $100.',
     reward: 100,
   },
   {
-    message: 'Income tax refund. Collect $20M.',
+    message: 'Income tax refund. Collect $20.',
     reward: 20,
   },
   {
-    message: 'It is your birthday. Collect $10M from every player.',
+    message: 'It is your birthday. Collect $10 from every player.',
     collectFromEachPlayer: 10,
   },
   {
-    message: 'Life insurance matures. Collect $100M.',
+    message: 'Life insurance matures. Collect $100.',
     reward: 100,
   },
   {
-    message: 'Pay hospital fees of $100M.',
+    message: 'Pay hospital fees of $100.',
     penalty: 100,
   },
   {
-    message: 'Pay school fees of $50M.',
+    message: 'Pay school fees of $50.',
     penalty: 50,
   },
   {
-    message: 'Receive $25M consultancy fee.',
+    message: 'Receive $25 consultancy fee.',
     reward: 25,
   },
   {
-    message: 'You have won second prize in a beauty contest. Collect $10M.',
+    message: 'You have won second prize in a beauty contest. Collect $10.',
     reward: 10,
   },
   {
-    message: 'You inherit $100M.',
+    message: 'You inherit $100.',
     reward: 100,
   },
   {

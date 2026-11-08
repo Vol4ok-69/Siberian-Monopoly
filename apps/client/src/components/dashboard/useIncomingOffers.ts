@@ -30,12 +30,12 @@ export function useIncomingOffers() {
 
     const onDeclined = (info: OfferResult) => {
       const { tileName, price, ownerName } = info;
-      toast.show(`${ownerName} declined your offer to buy ${tileName} for $${price}M`);
+      toast.show(`${ownerName} declined your offer to buy ${tileName} for $${price}`);
     };
 
     const onAccepted = (info: OfferResult) => {
       const { tileName, price, ownerName } = info;
-      toast.show(`${ownerName} accepted your offer to buy ${tileName} for $${price}M`);
+      toast.show(`${ownerName} accepted your offer to buy ${tileName} for $${price}`);
     };
 
     socket.on('offer on prop', onOffer);

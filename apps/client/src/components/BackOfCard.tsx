@@ -1,7 +1,6 @@
 import { useState, useContext, useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { tileState, colorGroups } from '@monopoly/shared';
-import cardFlipContext from '../cardFlipContext';
 import stateContext from '../internal';
 import sellPromptContext from '../sellPromptContext';
 import './style/BackOfCard.css';
@@ -13,8 +12,6 @@ interface BackOfCardProps {
 }
 
 const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
-  const { cardsBack } = useContext(cardFlipContext);
-  const [backOfCard] = useState(cardsBack[id]);
   const [ownership, setOwnership] = useState<string | false>(false);
   const { state, playerId, socketFunctions } = useContext(stateContext);
   const { handlePutOpenMarket, handleMakeOffer } = useContext(sellPromptContext);
@@ -24,7 +21,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
 
   // Mirror the server's build/mortgage rules so buttons can be enabled/disabled
   // (the server still validates every action authoritatively).
-  const isStreet = tile?.tileType === 'normal' && typeof tile.houseCost === 'number';
+  const isBuildable = tile?.tileType === 'normal' && typeof tile.houseCost === 'number';
   const group = tile?.color ? colorGroups[tile.color] : undefined;
   const ownsGroup = !!group && group.every(t => state.boardState.ownedProps[t]?.id === playerId);
   const groupHouses = group ? group.map(t => state.boardState.ownedProps[t]?.houses ?? 0) : [];
@@ -35,36 +32,36 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const houseCost = tile?.houseCost ?? 0;
   const houses = owned?.houses ?? 0;
   const isMortgaged = !!owned?.mortgaged;
-  const mortgageValue = Math.floor((tile?.price ?? 0) / 2);
+  const mortgageValue = tile?.mortgage ?? Math.floor((tile?.price ?? 0) / 2);
   const unmortgageCost = Math.ceil(((tile?.price ?? 0) / 2) * 1.1);
 
-  const canBuild = isStreet && ownsGroup && !groupHasMortgage && !isMortgaged
+  const canBuild = isBuildable && ownsGroup && !groupHasMortgage && !isMortgaged
     && houses < 5 && houses === minGroupHouses && myBalance >= houseCost;
-  const canSellHouse = isStreet && houses > 0 && houses === maxGroupHouses;
-  const canMortgage = !isMortgaged && houses === 0;
+  const canSellHouse = isBuildable && houses > 0 && houses === maxGroupHouses;
+  const canMortgage = !isMortgaged && houses === 0 && !!tile?.price;
   const canUnmortgage = isMortgaged && myBalance >= unmortgageCost;
 
   const buildTitle = (() => {
-    if (canBuild) return `Build a house ($${houseCost}M)`;
-    if (!ownsGroup) return 'Own the whole colour group to build';
-    if (groupHasMortgage || isMortgaged) return 'Unmortgage the group first';
-    if (houses >= 5) return 'Already has a hotel';
-    if (houses !== minGroupHouses) return 'Build evenly across the group first';
-    return `Can't afford a house ($${houseCost}M)`;
+    if (canBuild) return `Построить филиал ($${houseCost})`;
+    if (!ownsGroup) return 'Для строительства соберите монополию отрасли';
+    if (groupHasMortgage || isMortgaged) return 'Сначала снимите залог';
+    if (houses >= 5) return 'Максимальный уровень (Штаб-квартира)';
+    if (houses !== minGroupHouses) return 'Стройте равномерно по всей отрасли';
+    return `Недостаточно средств ($${houseCost})`;
   })();
   const sellHouseTitle = (() => {
-    if (canSellHouse) return 'Sell a house';
-    if (houses === 0) return 'No houses to sell';
-    return 'Sell from the most-built property first';
+    if (canSellHouse) return 'Продать филиал';
+    if (houses === 0) return 'Нет филиалов для продажи';
+    return 'Продавайте с самого застроенного объекта';
   })();
   const mortgageTitle = (() => {
-    if (canMortgage) return `Mortgage for $${mortgageValue}M`;
-    if (houses > 0) return 'Sell all houses in the group first';
-    return 'Already mortgaged';
+    if (canMortgage) return `Заложить за $${mortgageValue}`;
+    if (houses > 0) return 'Сначала продайте все филиалы отрасли';
+    return 'Уже в залоге';
   })();
   const unmortgageTitle = canUnmortgage
-    ? `Unmortgage for $${unmortgageCost}M`
-    : `Unmortgage costs $${unmortgageCost}M — can't afford`;
+    ? `Выкупить из залога за $${unmortgageCost}`
+    : `Выкуп стоит $${unmortgageCost} — недостаточно средств`;
 
   useEffect(() => {
     if (Object.prototype.hasOwnProperty.call(state.boardState.ownedProps, id)) {
@@ -73,6 +70,135 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
       setOwnership(false);
     }
   }, [state.boardState.ownedProps, id]);
+
+  const renderDetails = () => {
+    if (tile.tileType === 'normal' && tile.rentTiers) {
+      return (
+        <>
+          {typeof tile.monopolyRent === 'number' ? (
+            <section className="tile-back__details--wrapper">
+              <p className="tile-back__details">С монополией (без филиалов)</p>
+              <span className="tile-back__details--price">${tile.monopolyRent}</span>
+            </section>
+          ) : null}
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">С 1 филиалом</p>
+            <span className="tile-back__details--price">${tile.rentTiers[0]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">С 2 филиалами</p>
+            <span className="tile-back__details--price">${tile.rentTiers[1]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">С 3 филиалами</p>
+            <span className="tile-back__details--price">${tile.rentTiers[2]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">С 4 филиалами</p>
+            <span className="tile-back__details--price">${tile.rentTiers[3]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">Со штаб-квартирой</p>
+            <span className="tile-back__details--price">${tile.rentTiers[4]}</span>
+          </section>
+          {tile.houseCost ? (
+            <section className="tile-back__details--wrapper">
+              <p className="tile-back__details">Стоимость филиала</p>
+              <span className="tile-back__details--price">${tile.houseCost}</span>
+            </section>
+          ) : null}
+        </>
+      );
+    }
+
+    if (tile.tileType === 'bookmaker' && tile.bookmakerBets) {
+      return (
+        <>
+          <p className="tile-back__details" style={{ fontWeight: 'bold', margin: '0.2vmin 0' }}>Обязательная ставка:</p>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">Без филиалов</p>
+            <span className="tile-back__details--price">${tile.bookmakerBets[0]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">С 1 филиалом</p>
+            <span className="tile-back__details--price">${tile.bookmakerBets[1]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">С 2 филиалами</p>
+            <span className="tile-back__details--price">${tile.bookmakerBets[2]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">С 3 филиалами</p>
+            <span className="tile-back__details--price">${tile.bookmakerBets[3]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">С 4 филиалами</p>
+            <span className="tile-back__details--price">${tile.bookmakerBets[4]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">Со штаб-квартирой</p>
+            <span className="tile-back__details--price">${tile.bookmakerBets[5]}</span>
+          </section>
+          {tile.houseCost ? (
+            <section className="tile-back__details--wrapper">
+              <p className="tile-back__details">Стоимость филиала</p>
+              <span className="tile-back__details--price">${tile.houseCost}</span>
+            </section>
+          ) : null}
+        </>
+      );
+    }
+
+    if (tile.tileType === 'car' && tile.carRentTiers) {
+      return (
+        <>
+          <p className="tile-back__details" style={{ fontWeight: 'bold', margin: '0.2vmin 0' }}>Аренда автопарка:</p>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">1 автомобиль</p>
+            <span className="tile-back__details--price">${tile.carRentTiers[0]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">2 автомобиля</p>
+            <span className="tile-back__details--price">${tile.carRentTiers[1]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">3 автомобиля</p>
+            <span className="tile-back__details--price">${tile.carRentTiers[2]}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">4 автомобиля</p>
+            <span className="tile-back__details--price">${tile.carRentTiers[3]}</span>
+          </section>
+        </>
+      );
+    }
+
+    if (tile.tileType === 'gamedev') {
+      return (
+        <>
+          <p className="tile-back__details" style={{ fontWeight: 'bold', margin: '0.2vmin 0' }}>Аренда (от кубиков):</p>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">1 компания</p>
+            <span className="tile-back__details--price">10x бросок</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">2 компании</p>
+            <span className="tile-back__details--price">25x бросок</span>
+          </section>
+        </>
+      );
+    }
+
+    if (tile.specialMechanic) {
+      return (
+        <section className="tile-back__details--wrapper" style={{ display: 'block', padding: '0.3vmin' }}>
+          <p className="tile-back__details" style={{ fontSize: '0.95vmin', lineHeight: '1.2' }}>{tile.specialMechanic}</p>
+        </section>
+      );
+    }
+
+    return null;
+  };
 
   return (
     <motion.div
@@ -83,62 +209,50 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
       style={{ transformPerspective: 600 }}
     >
       <article role="presentation" onClick={handleCardClick} className={`Tile-back tile-back__${position}`}>
-        <p className="tile-back__name" style={backOfCard.color ? { backgroundColor: backOfCard.color } : { backgroundColor: 'none' }}>{backOfCard.cardName}</p>
-        <section className="tile-back__prices">
-          <p className="tile-back__price">{backOfCard.price ? `Price: $${backOfCard.price}` : ''}</p>
-          <p className="tile-back__rent">{backOfCard.rent ? `Rent: $${backOfCard.rent}` : ''}</p>
-        </section>
+        <p className="tile-back__name" style={tile.colorHex ? { backgroundColor: tile.colorHex } : undefined}>
+          {tile.streetName}
+        </p>
+        {tile.logo ? (
+          <img className="tile-back__logo" src={`/logos/${tile.logo}`} alt={tile.streetName} />
+        ) : null}
+        {tile.price ? (
+          <section className="tile-back__prices">
+            <p className="tile-back__price">{`Цена: $${tile.price}`}</p>
+            {typeof tile.rent === 'number' && tile.tileType === 'normal' ? (
+              <p className="tile-back__rent">{`Базовая аренда: $${tile.rent}`}</p>
+            ) : null}
+          </section>
+        ) : null}
         <p className="tile-back__line" />
-        <section className="tile-back__details--wrapper">
-          <p className="tile-back__details">{backOfCard.details1 && backOfCard.details1.includes('$') ? `${backOfCard.details1.split('$')[0]}` : backOfCard.details1}</p>
-          <span className="tile-back__details--price">{backOfCard.details1 && backOfCard.details1.includes('$') ? `$${backOfCard.details1.split('$')[1]}` : ''}</span>
-        </section>
-        <section className="tile-back__details--wrapper">
-          <p className="tile-back__details">{backOfCard.details2 && backOfCard.details2.includes('$') ? `${backOfCard.details2.split('$')[0]}` : backOfCard.details2}</p>
-          <span className="tile-back__details--price">{backOfCard.details2 && backOfCard.details2.includes('$') ? `$${backOfCard.details2.split('$')[1]}` : ''}</span>
-        </section>
-        <section className="tile-back__details--wrapper">
-          <p className="tile-back__details">{backOfCard.details3 ? `${backOfCard.details3.split('$')[0]}` : ''}</p>
-          <span className="tile-back__details--price">{backOfCard.details3 ? `$${backOfCard.details3.split('$')[1]}` : ''}</span>
-        </section>
-        <section className="tile-back__details--wrapper">
-          <p className="tile-back__details">{backOfCard.details4 ? `${backOfCard.details4.split('$')[0]}` : ''}</p>
-          <span className="tile-back__details--price">{backOfCard.details4 ? `$${backOfCard.details4.split('$')[1]}` : ''}</span>
-        </section>
-        {owned?.mortgaged
-          ? <p className="tile-back__mortgaged">MORTGAGED</p>
-          : null}
-        {owned && owned.houses > 0
-          ? (
-            <p className="tile-back__houses">
-              {owned.houses === 5 ? '🏨 Hotel' : `🏠 ${owned.houses} house${owned.houses > 1 ? 's' : ''}`}
-            </p>
+        {renderDetails()}
+        {owned?.mortgaged ? <p className="tile-back__mortgaged">В ЗАЛОГЕ</p> : null}
+        {owned && owned.houses > 0 ? (
+          <p className="tile-back__houses">
+            {owned.houses === 5 ? '🏢 Штаб-квартира' : `🏠 ${owned.houses} ${owned.houses === 1 ? 'филиал' : owned.houses < 5 ? 'филиала' : 'филиалов'}`}
+          </p>
+        ) : null}
+        {ownership ? (
+          ownership !== playerId ? (
+            <section className="tile-back__buttons">
+              <button type="button" onClick={e => { e.stopPropagation(); handleMakeOffer(id); }} className="tile-back__button">Предложить</button>
+            </section>
+          ) : (
+            <section className="tile-back__buttons">
+              {isBuildable && !isMortgaged ? (
+                <>
+                  <button type="button" disabled={!canBuild} title={buildTitle} onClick={e => { e.stopPropagation(); socketFunctions.buildHouse(id); }} className="tile-back__button">Филиал</button>
+                  <button type="button" disabled={!canSellHouse} title={sellHouseTitle} onClick={e => { e.stopPropagation(); socketFunctions.sellHouse(id); }} className="tile-back__button">Продать ф.</button>
+                </>
+              ) : null}
+              {isMortgaged ? (
+                <button type="button" disabled={!canUnmortgage} title={unmortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.unmortgageProperty(id); }} className="tile-back__button">Выкупить</button>
+              ) : (
+                <button type="button" disabled={!canMortgage} title={mortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.mortgageProperty(id); }} className="tile-back__button">Заложить</button>
+              )}
+              <button type="button" title="Выставить на открытый рынок" onClick={e => { e.stopPropagation(); handlePutOpenMarket(id); }} className="tile-back__button">Продать</button>
+            </section>
           )
-          : null}
-        {ownership
-          ? ownership !== playerId
-            ? (
-              <section className="tile-back__buttons">
-                <button type="button" onClick={e => { e.stopPropagation(); handleMakeOffer(id); }} className="tile-back__button">Make offer</button>
-              </section>
-            )
-            : (
-              <section className="tile-back__buttons">
-                {isStreet && !isMortgaged
-                  ? (
-                    <>
-                      <button type="button" disabled={!canBuild} title={buildTitle} onClick={e => { e.stopPropagation(); socketFunctions.buildHouse(id); }} className="tile-back__button">Build</button>
-                      <button type="button" disabled={!canSellHouse} title={sellHouseTitle} onClick={e => { e.stopPropagation(); socketFunctions.sellHouse(id); }} className="tile-back__button">Sell&nbsp;house</button>
-                    </>
-                  )
-                  : null}
-                {isMortgaged
-                  ? <button type="button" disabled={!canUnmortgage} title={unmortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.unmortgageProperty(id); }} className="tile-back__button">Unmortgage</button>
-                  : <button type="button" disabled={!canMortgage} title={mortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.mortgageProperty(id); }} className="tile-back__button">Mortgage</button>}
-                <button type="button" title="List on the open market" onClick={e => { e.stopPropagation(); handlePutOpenMarket(id); }} className="tile-back__button">Sell</button>
-              </section>
-            )
-          : null}
+        ) : null}
       </article>
     </motion.div>
   );

@@ -100,14 +100,16 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
         }
         player.accountBalance -= rentDue;
         state.players[currentTileOwner].accountBalance += rentDue;
-        sendToLog(state, `${playerName} have paid rent $${rentDue}M to ${state.players[currentTileOwner].name}`);
+        sendToLog(state, `${playerName} have paid rent $${rentDue} to ${state.players[currentTileOwner].name}`);
       });
       break;
-    case 'expense':
-      player.accountBalance -= rent;
-      sendToLog(state, `${playerName} paid ${rent} in taxes.`);
+    case 'expense': {
+      const taxAmount = tile.taxAmount ?? rent;
+      player.accountBalance -= taxAmount;
+      sendToLog(state, `${playerName} paid ${taxAmount} in taxes.`);
       nextTurn(state);
       break;
+    }
     case 'railroad':
       checkOwned(state, playerId, currentTile, () => {
         const ownerId = state.boardState.ownedProps[currentTile].id;
@@ -129,9 +131,9 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
         player.accountBalance -= priceToPay;
         state.players[ownerId].accountBalance += priceToPay;
         if (ownedRailroads > 1) {
-          sendToLog(state, `${playerName} have paid rent $${priceToPay}M for ${ownedRailroads} owned railroads to ${state.players[ownerId].name}`);
+          sendToLog(state, `${playerName} have paid rent $${priceToPay} for ${ownedRailroads} owned railroads to ${state.players[ownerId].name}`);
         } else {
-          sendToLog(state, `${playerName} have paid rent $${priceToPay}M to ${state.players[ownerId].name}`);
+          sendToLog(state, `${playerName} have paid rent $${priceToPay} to ${state.players[ownerId].name}`);
         }
       });
       break;
@@ -162,7 +164,7 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
         const priceToPay = ownsBothUtilities ? diceResult * 10 : diceResult * 4;
         player.accountBalance -= priceToPay;
         state.players[ownerId].accountBalance += priceToPay;
-        sendToLog(state, `${playerName} have paid rent $${priceToPay}M to ${state.players[ownerId].name}`);
+        sendToLog(state, `${playerName} have paid rent $${priceToPay} to ${state.players[ownerId].name}`);
       });
       break;
     case 'chance':

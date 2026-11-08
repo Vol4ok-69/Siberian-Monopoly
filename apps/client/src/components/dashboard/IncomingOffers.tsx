@@ -27,7 +27,7 @@ export default function IncomingOffers() {
                     {`To buy: ${current.tileName}`}
                   </h3>
                   <p>{`Expires in: ${current.timer} seconds`}</p>
-                  <p>{`The offer is for $${current.price}M.`}</p>
+                  <p>{`The offer is for $${current.price}.`}</p>
                   <div className="open-market__offer__buttons">
                     <button
                       className="open-market__sell-toast__button--yes"

@@ -1,13 +1,17 @@
 import { createContext, type Dispatch } from 'react';
-import type { BackCard } from './components/backOfCards';
+
+export interface CardFlipItem {
+  id: number;
+  clicked: boolean;
+}
 
 export interface CardFlipAction {
   type: 'FLIP_CARD';
-  payload: BackCard[];
+  payload: CardFlipItem[];
 }
 
 export interface CardFlipContextValue {
-  cardsBack: BackCard[];
+  cardsBack: CardFlipItem[];
   dispatch: Dispatch<CardFlipAction>;
 }
 

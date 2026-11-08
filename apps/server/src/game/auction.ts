@@ -33,7 +33,7 @@ export const finalizeAuction = (state: GameState): void => {
       houses: 0,
       mortgaged: false,
     };
-    sendToLog(state, `${auction.highestBidderName} won the auction for ${auction.tileName} at $${auction.highestBid}M.`);
+    sendToLog(state, `${auction.highestBidderName} won the auction for ${auction.tileName} at $${auction.highestBid}.`);
   } else {
     sendToLog(state, `No bids for ${auction.tileName}; it stays unowned.`);
   }

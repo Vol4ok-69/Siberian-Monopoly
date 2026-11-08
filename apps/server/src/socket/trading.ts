@@ -124,7 +124,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     state.players[playerId].accountBalance -= price;
     state.boardState.ownedProps[tileID].id = playerId;
     state.boardState.ownedProps[tileID].color = state.players[playerId].color;
-    sendToLog(state, `${buyerName} privately bought ${tileName} from ${ownerName} for $${price}M`);
+    sendToLog(state, `${buyerName} privately bought ${tileName} from ${ownerName} for $${price}`);
     io.to(playerId).emit('offer accepted', { tileName, price, ownerName });
 
     if (state.boardState.openMarket[tileID]) delete state.boardState.openMarket[tileID];

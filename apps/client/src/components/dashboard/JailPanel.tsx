@@ -24,7 +24,7 @@ export default function JailPanel() {
           disabled={myPlayer.accountBalance < 50}
           onClick={() => socketFunctions.payBail()}
         >
-          Pay $50M bail
+          Pay $50 bail
         </button>
         {myPlayer.getOutOfJailCards > 0
           ? (

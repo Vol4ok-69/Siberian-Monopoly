@@ -22,6 +22,8 @@
   height: 100%;
   text-align: center;
   position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 /* Ownership marker: a thin ring in the owner's colour plus a soft inner glow
@@ -57,10 +59,10 @@
 
 .tile2 {
   grid-area: 11 / 9 / 12 / 10;
-  background-image: url('/icons/chest.gif');
-  background-position: center 1.5vmin;
+  background-image: url('/icons/chance.png');
+  background-position: center 2.5vmin;
   background-repeat: no-repeat;
-  background-size: 7.25vmin;
+  background-size: 3.5vmin;
 }
 
 .tile3 {
@@ -77,10 +79,6 @@
 
 .tile5 {
   grid-area: 11 / 6 / 12 / 7;
-  background-image: url('/icons/railroad.png');
-  background-position: center 2vmin;
-  background-repeat: no-repeat;
-  background-size: 5vmin;
 }
 
 .tile6 {
@@ -117,10 +115,6 @@
 
 .tile12 {
   grid-area: 9 / 1 / 10 / 2;
-  background-image: url('/icons/electric.gif');
-  background-position: center 2vmin;
-  background-repeat: no-repeat;
-  background-size: 3.5vmin;
 }
 
 .tile13 {
@@ -133,10 +127,6 @@
 
 .tile15 {
   grid-area: 6 / 1 / 7 / 2;
-  background-image: url('/icons/railroad.png');
-  background-position: center 2vmin;
-  background-repeat: no-repeat;
-  background-size: 5vmin;
 }
 
 .tile16 {
@@ -163,19 +153,6 @@
   grid-area: 1 / 1 / 2 / 2;
 }
 
-/* Free Parking icon, rendered as an emoji so it never depends on a remote
-   image (the old hotlinked graphic no longer loads). */
-.tile20::after {
-  content: '🚗';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 5vmin;
-  line-height: 1;
-  pointer-events: none;
-}
-
 .tile21 {
   grid-area: 1 / 2 / 2 / 3;
 }
@@ -198,10 +175,6 @@
 
 .tile25 {
   grid-area: 1 / 6 / 2 / 7;
-  background-image: url('/icons/railroad.png');
-  background-position: center 2vmin;
-  background-repeat: no-repeat;
-  background-size: 5vmin;
 }
 
 .tile26 {
@@ -214,10 +187,6 @@
 
 .tile28 {
   grid-area: 1 / 9 / 2 / 10;
-  background-image: url('/icons/water.png');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 3.5vmin;
 }
 
 .tile29 {
@@ -242,10 +211,10 @@
 
 .tile33 {
   grid-area: 4 / 11 / 5 / 12;
-  background-image: url('/icons/chest.gif');
-  background-position: center 1.5vmin;
+  background-image: url('/icons/chance.png');
+  background-position: center 2.5vmin;
   background-repeat: no-repeat;
-  background-size: 7.25vmin;
+  background-size: 3.5vmin;
 }
 
 .tile34 {
@@ -254,18 +223,14 @@
 
 .tile35 {
   grid-area: 6 / 11 / 7 / 12;
-  background-image: url('/icons/railroad.png');
-  background-position: center 2vmin;
-  background-repeat: no-repeat;
-  background-size: 5vmin;
 }
 
 .tile36 {
   grid-area: 7 / 11 / 8 / 12;
-  background-image: url('/icons/chance.png');
+  background-image: url('/icons/tax.png');
   background-position: center 2.5vmin;
   background-repeat: no-repeat;
-  background-size: 3.5vmin;
+  background-size: 4vmin;
 }
 
 .tile37 {
@@ -274,10 +239,10 @@
 
 .tile38 {
   grid-area: 9 / 11 / 10 / 12;
-  background-image: url('/icons/tax.png');
+  background-image: url('/icons/chance.png');
   background-position: center 2.5vmin;
   background-repeat: no-repeat;
-  background-size: 4vmin;
+  background-size: 3.5vmin;
 }
 
 .tile39 {
@@ -295,7 +260,7 @@
   position: relative;
   margin: 5vmin;
   padding: 2vw 3vw 2vw 4vw;
-  background:rgba(255, 255, 255, 0.50);
+  background: rgba(255, 255, 255, 0.50);
 }
 
 .tile__start {
@@ -326,18 +291,14 @@
 .tile__vertical--right .tile__color-box {
   width: 1.5vh;
   height: 100%;
-  margin-right: 1.5vh;
+  margin-right: 0.8vh;
   border-right: 1px solid black;
+  flex-shrink: 0;
 }
 
 .tile__horizontal--bottom {
   border-top: 1px solid black;
   border-left: 1px solid black;
-}
-
-.tile__horizontal--bottom .tile__street-name {
-  margin-top: -6vh;
-  margin-bottom: 0.5vh;
 }
 
 .tile__horizontal--bottom .tile__color-box {
@@ -358,41 +319,72 @@
   width: 1.5vh;
   height: 100%;
   border-bottom: 0;
-  margin-left: 1.5vh;
+  margin-left: 0.8vh;
   border-left: 1px solid black;
+  flex-shrink: 0;
 }
 
 .tile__wrapper {
   width: 100%;
+  height: 100%;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.15vmin 0;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .tile__special--wrapper {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  align-items: center;
   width: 100%;
   height: 100%;
   text-align: center;
+  padding: 0.3vmin 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.tile__logo {
+  max-width: 78%;
+  max-height: 2.7vmin;
+  object-fit: contain;
+  margin: 0.1vmin auto;
+  display: block;
+  pointer-events: none;
 }
 
 .tile__street-name {
-  margin-top: 2.5vh;
-  margin-bottom: 0.5vh;
+  margin: 0.2vmin 0;
+  font-size: 0.9vmin;
+  font-weight: 600;
+  line-height: 1.15;
+  word-break: break-word;
+  max-width: 95%;
 }
 
 .tile__special-name {
   margin-top: 0.4vmin;
+  font-size: 1vmin;
   font-weight: bold;
+  line-height: 1.15;
 }
 
 .tile__price {
   font-weight: bold;
+  font-size: 0.95vmin;
+  margin: 0.15vmin 0;
 }
 
 .tile__special--price {
   margin-bottom: 0.4vmin;
   font-weight: bold;
+  font-size: 0.95vmin;
 }
 
 .player__token--wrapper {

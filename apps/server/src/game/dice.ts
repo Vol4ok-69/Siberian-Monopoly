@@ -17,6 +17,6 @@ export const movePlayer = (state: GameState, playerId: string, steps: number): v
   } else {
     player.currentTile = from + steps - 40;
     player.accountBalance += 200;
-    sendToLog(state, `${player.name} has passed start and received $200M`);
+    sendToLog(state, `${player.name} has passed start and received $200`);
   }
 };

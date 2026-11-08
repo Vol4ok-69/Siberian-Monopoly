@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import type { GameState, Player } from '@monopoly/shared';
+import { tileState, type GameState, type Player } from '@monopoly/shared';
 import {
   sanitizeName,
   escapeHtml,
@@ -72,8 +72,8 @@ const own = (
   };
 };
 
-// Brown group is tiles 1 and 3 (Parker St. / Tyne St.), houseCost 50.
-const BROWN = [1, 3];
+// Lightblue group (Consumer Electronics): tiles 6 (DNS), 8 (М.Видео), 9 (re:store), houseCost 50.
+const LIGHTBLUE = [6, 8, 9];
 
 describe('sanitizeName / escapeHtml', () => {
   it('strips markup characters and trims', () => {
@@ -121,40 +121,42 @@ describe('ownsFullGroup / streetRent', () => {
   it('reports a monopoly only when every tile in the group is owned', () => {
     const state = makeState();
     addPlayer(state, 'p1');
-    own(state, 1, 'p1');
-    expect(ownsFullGroup(state, 'p1', 'brown')).toBe(false);
-    own(state, 3, 'p1');
-    expect(ownsFullGroup(state, 'p1', 'brown')).toBe(true);
+    own(state, 6, 'p1');
+    expect(ownsFullGroup(state, 'p1', 'lightblue')).toBe(false);
+    own(state, 8, 'p1');
+    expect(ownsFullGroup(state, 'p1', 'lightblue')).toBe(false);
+    own(state, 9, 'p1');
+    expect(ownsFullGroup(state, 'p1', 'lightblue')).toBe(true);
   });
 
   it('charges base rent for a single owned tile', () => {
     const state = makeState();
     addPlayer(state, 'p1');
-    own(state, 1, 'p1');
-    expect(streetRent(state, 1)).toBe(2);
+    own(state, 6, 'p1');
+    expect(streetRent(state, 6)).toBe(6);
   });
 
-  it('doubles base rent for an unbuilt monopoly', () => {
+  it('applies monopoly rent for an unbuilt monopoly', () => {
     const state = makeState();
     addPlayer(state, 'p1');
-    BROWN.forEach((t) => own(state, t, 'p1'));
-    expect(streetRent(state, 1)).toBe(4);
+    LIGHTBLUE.forEach((t) => own(state, t, 'p1'));
+    expect(streetRent(state, 6)).toBe(12);
   });
 
   it('uses the house tier once built up', () => {
     const state = makeState();
     addPlayer(state, 'p1');
-    BROWN.forEach((t) => own(state, t, 'p1'));
-    state.boardState.ownedProps[1].houses = 2;
-    // rentTiers for Parker St. are [10, 30, 90, 160, 250]; index houses-1.
-    expect(streetRent(state, 1)).toBe(30);
+    LIGHTBLUE.forEach((t) => own(state, t, 'p1'));
+    state.boardState.ownedProps[6].houses = 2;
+    // rentTiers for DNS are [30, 90, 270, 400, 550]; index houses-1.
+    expect(streetRent(state, 6)).toBe(90);
   });
 
   it('collects no rent while mortgaged', () => {
     const state = makeState();
     addPlayer(state, 'p1');
-    own(state, 1, 'p1', { mortgaged: true });
-    expect(streetRent(state, 1)).toBe(0);
+    own(state, 6, 'p1', { mortgaged: true });
+    expect(streetRent(state, 6)).toBe(0);
   });
 });
 
@@ -162,45 +164,46 @@ describe('buildHouse', () => {
   it('builds a house, deducts the cost, and enforces the even-build rule', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 1000 });
-    BROWN.forEach((t) => own(state, t, 'p1'));
+    LIGHTBLUE.forEach((t) => own(state, t, 'p1'));
 
-    buildHouse(state, 'p1', 1);
-    expect(state.boardState.ownedProps[1].houses).toBe(1);
+    buildHouse(state, 'p1', 6);
+    expect(state.boardState.ownedProps[6].houses).toBe(1);
     expect(state.players.p1.accountBalance).toBe(950);
 
-    // Tile 1 is now ahead of tile 3, so building on it again is blocked.
-    buildHouse(state, 'p1', 1);
-    expect(state.boardState.ownedProps[1].houses).toBe(1);
+    // Tile 6 is now ahead of tiles 8 and 9, so building on it again is blocked.
+    buildHouse(state, 'p1', 6);
+    expect(state.boardState.ownedProps[6].houses).toBe(1);
 
-    // Building on the lagging tile is allowed.
-    buildHouse(state, 'p1', 3);
-    expect(state.boardState.ownedProps[3].houses).toBe(1);
+    // Building on a lagging tile is allowed.
+    buildHouse(state, 'p1', 8);
+    expect(state.boardState.ownedProps[8].houses).toBe(1);
   });
 
   it('refuses to build without a full-group monopoly', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 1000 });
-    own(state, 1, 'p1');
-    buildHouse(state, 'p1', 1);
-    expect(state.boardState.ownedProps[1].houses).toBe(0);
+    own(state, 6, 'p1');
+    buildHouse(state, 'p1', 6);
+    expect(state.boardState.ownedProps[6].houses).toBe(0);
     expect(state.players.p1.accountBalance).toBe(1000);
   });
 
   it('refuses to build when a tile in the group is mortgaged', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 1000 });
-    own(state, 1, 'p1');
-    own(state, 3, 'p1', { mortgaged: true });
-    buildHouse(state, 'p1', 1);
-    expect(state.boardState.ownedProps[1].houses).toBe(0);
+    own(state, 6, 'p1');
+    own(state, 8, 'p1');
+    own(state, 9, 'p1', { mortgaged: true });
+    buildHouse(state, 'p1', 6);
+    expect(state.boardState.ownedProps[6].houses).toBe(0);
   });
 
   it('caps at a hotel (5) and does not build when unaffordable', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 40 });
-    BROWN.forEach((t) => own(state, t, 'p1', { houses: 5 }));
-    buildHouse(state, 'p1', 1);
-    expect(state.boardState.ownedProps[1].houses).toBe(5);
+    LIGHTBLUE.forEach((t) => own(state, t, 'p1', { houses: 5 }));
+    buildHouse(state, 'p1', 6);
+    expect(state.boardState.ownedProps[6].houses).toBe(5);
     expect(state.players.p1.accountBalance).toBe(40);
   });
 });
@@ -209,18 +212,19 @@ describe('sellHouse', () => {
   it('refunds half the build cost and keeps the group even', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 0 });
-    own(state, 1, 'p1', { houses: 2 });
-    own(state, 3, 'p1', { houses: 1 });
+    own(state, 6, 'p1', { houses: 2 });
+    own(state, 8, 'p1', { houses: 1 });
+    own(state, 9, 'p1', { houses: 1 });
 
-    // Tile 1 is at the group max, so it can be sold down first.
-    sellHouse(state, 'p1', 1);
-    expect(state.boardState.ownedProps[1].houses).toBe(1);
+    // Tile 6 is at the group max, so it can be sold down first.
+    sellHouse(state, 'p1', 6);
+    expect(state.boardState.ownedProps[6].houses).toBe(1);
     expect(state.players.p1.accountBalance).toBe(25);
 
-    // Now both are level; selling from tile 3 (no longer the max) is blocked.
-    own(state, 1, 'p1', { houses: 2 });
-    sellHouse(state, 'p1', 3);
-    expect(state.boardState.ownedProps[3].houses).toBe(1);
+    // Now all are level; selling from tile 8 when tile 6 was bumped back up is blocked.
+    own(state, 6, 'p1', { houses: 2 });
+    sellHouse(state, 'p1', 8);
+    expect(state.boardState.ownedProps[8].houses).toBe(1);
   });
 });
 
@@ -228,37 +232,37 @@ describe('mortgageProperty / unmortgageProperty', () => {
   it('mortgages for half the tile price', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 0 });
-    own(state, 1, 'p1');
-    mortgageProperty(state, 'p1', 1);
-    expect(state.boardState.ownedProps[1].mortgaged).toBe(true);
-    expect(state.players.p1.accountBalance).toBe(30);
+    own(state, 6, 'p1');
+    mortgageProperty(state, 'p1', 6);
+    expect(state.boardState.ownedProps[6].mortgaged).toBe(true);
+    expect(state.players.p1.accountBalance).toBe(50);
   });
 
   it('refuses to mortgage a built-up property', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 0 });
-    own(state, 1, 'p1', { houses: 1 });
-    mortgageProperty(state, 'p1', 1);
-    expect(state.boardState.ownedProps[1].mortgaged).toBe(false);
+    own(state, 6, 'p1', { houses: 1 });
+    mortgageProperty(state, 'p1', 6);
+    expect(state.boardState.ownedProps[6].mortgaged).toBe(false);
     expect(state.players.p1.accountBalance).toBe(0);
   });
 
   it('lifts a mortgage for half the price plus 10% interest', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 100 });
-    own(state, 1, 'p1', { mortgaged: true });
-    unmortgageProperty(state, 'p1', 1);
-    // ceil((60 / 2) * 1.1) = ceil(33) = 33.
-    expect(state.boardState.ownedProps[1].mortgaged).toBe(false);
-    expect(state.players.p1.accountBalance).toBe(67);
+    own(state, 6, 'p1', { mortgaged: true });
+    unmortgageProperty(state, 'p1', 6);
+    // ceil((100 / 2) * 1.1) = ceil(55) = 55. Balance remaining: 100 - 55 = 45.
+    expect(state.boardState.ownedProps[6].mortgaged).toBe(false);
+    expect(state.players.p1.accountBalance).toBe(45);
   });
 
   it('will not lift a mortgage the player cannot afford', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 10 });
-    own(state, 1, 'p1', { mortgaged: true });
-    unmortgageProperty(state, 'p1', 1);
-    expect(state.boardState.ownedProps[1].mortgaged).toBe(true);
+    own(state, 6, 'p1', { mortgaged: true });
+    unmortgageProperty(state, 'p1', 6);
+    expect(state.boardState.ownedProps[6].mortgaged).toBe(true);
     expect(state.players.p1.accountBalance).toBe(10);
   });
 });
@@ -347,50 +351,78 @@ describe('applyCard', () => {
 describe('resolveTile', () => {
   it('flags an unowned property as buyable', () => {
     const state = makeState();
-    addPlayer(state, 'p1', { currentTile: 1 });
+    addPlayer(state, 'p1', { currentTile: 6 });
     resolveTile(state, 'p1', 0);
     expect(state.turnInfo.canBuyProp).toBe(true);
   });
 
   it('transfers street rent to the owner', () => {
     const state = makeState();
-    addPlayer(state, 'p1', { currentTile: 1, accountBalance: 1000 });
+    addPlayer(state, 'p1', { currentTile: 6, accountBalance: 1000 });
     addPlayer(state, 'p2', { accountBalance: 1000 });
-    own(state, 1, 'p2');
+    own(state, 6, 'p2');
     resolveTile(state, 'p1', 0);
-    expect(state.players.p1.accountBalance).toBe(998);
-    expect(state.players.p2.accountBalance).toBe(1002);
+    expect(state.players.p1.accountBalance).toBe(994);
+    expect(state.players.p2.accountBalance).toBe(1006);
   });
 
   it('scales railroad rent with the number owned', () => {
-    const state = makeState();
-    addPlayer(state, 'p1', { currentTile: 5, accountBalance: 1000 });
-    addPlayer(state, 'p2', { accountBalance: 1000 });
-    // p2 owns two railroads: rent is 25 * 2^(2-1) = 50.
-    own(state, 5, 'p2', { color: 'railroad' });
-    own(state, 15, 'p2', { color: 'railroad' });
-    resolveTile(state, 'p1', 0);
-    expect(state.players.p1.accountBalance).toBe(950);
-    expect(state.players.p2.accountBalance).toBe(1050);
+    const originalType = tileState[5].tileType;
+    (tileState[5] as any).tileType = 'railroad';
+    try {
+      const state = makeState();
+      addPlayer(state, 'p1', { currentTile: 5, accountBalance: 1000 });
+      addPlayer(state, 'p2', { accountBalance: 1000 });
+      // p2 owns two railroads: rent is 25 * 2^(2-1) = 50.
+      own(state, 5, 'p2', { color: 'railroad' });
+      own(state, 15, 'p2', { color: 'railroad' });
+      resolveTile(state, 'p1', 0);
+      expect(state.players.p1.accountBalance).toBe(950);
+      expect(state.players.p2.accountBalance).toBe(1050);
+    } finally {
+      (tileState[5] as any).tileType = originalType;
+    }
   });
 
   it('charges company rent based on the dice roll', () => {
-    const state = makeState();
-    addPlayer(state, 'p1', { currentTile: 12, accountBalance: 1000 });
-    addPlayer(state, 'p2', { accountBalance: 1000 });
-    // One utility owned: rent is diceResult * 4.
-    own(state, 12, 'p2', { color: 'company' });
-    resolveTile(state, 'p1', 8);
-    expect(state.players.p1.accountBalance).toBe(968);
-    expect(state.players.p2.accountBalance).toBe(1032);
+    const originalType = tileState[12].tileType;
+    (tileState[12] as any).tileType = 'company';
+    try {
+      const state = makeState();
+      addPlayer(state, 'p1', { currentTile: 12, accountBalance: 1000 });
+      addPlayer(state, 'p2', { accountBalance: 1000 });
+      // One utility owned: rent is diceResult * 4.
+      own(state, 12, 'p2', { color: 'company' });
+      resolveTile(state, 'p1', 8);
+      expect(state.players.p1.accountBalance).toBe(968);
+      expect(state.players.p2.accountBalance).toBe(1032);
+    } finally {
+      (tileState[12] as any).tileType = originalType;
+    }
   });
 
-  it('charges a tax tile against the bank', () => {
+  it('charges an expense tile against the bank', () => {
+    const originalType = tileState[4].tileType;
+    (tileState[4] as any).tileType = 'expense';
+    try {
+      const state = makeState();
+      addPlayer(state, 'p1', { currentTile: 4, accountBalance: 1000 });
+      resolveTile(state, 'p1', 0);
+      // tile 4 taxAmount is 200.
+      expect(state.players.p1.accountBalance).toBe(800);
+    } finally {
+      (tileState[4] as any).tileType = originalType;
+    }
+  });
+
+  it('passes turn on unhandled custom cell types (stage 1 behavior)', () => {
     const state = makeState();
     addPlayer(state, 'p1', { currentTile: 4, accountBalance: 1000 });
+    addPlayer(state, 'p2', { accountBalance: 1000 });
+    state.boardState.currentPlayer.id = 'p1';
     resolveTile(state, 'p1', 0);
-    // Income Tax on tile 4 is 200.
-    expect(state.players.p1.accountBalance).toBe(800);
+    expect(state.players.p1.accountBalance).toBe(1000);
+    expect(state.boardState.currentPlayer.id).toBe('p2');
   });
 
   it('sends a player to jail from the go-to-jail tile', () => {
@@ -423,11 +455,11 @@ describe('checkBalance / winner', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 0 });
     addPlayer(state, 'p2', { accountBalance: 1500 });
-    own(state, 1, 'p1');
+    own(state, 6, 'p1');
     checkBalance(state);
     expect(state.players.p1).toBeUndefined();
     expect(state.boardState.finishedPlayers.p1).toBeDefined();
-    expect(state.boardState.ownedProps[1]).toBeUndefined();
+    expect(state.boardState.ownedProps[6]).toBeUndefined();
     expect(state.boardState.winner?.name).toBe('Player');
   });
 
@@ -445,9 +477,9 @@ describe('finalizeAuction', () => {
     addPlayer(state, 'p1', { accountBalance: 1000 });
     addPlayer(state, 'p2', { accountBalance: 1000 });
     state.boardState.auction = {
-      tileID: 1,
-      tileName: 'Parker St.',
-      price: 60,
+      tileID: 6,
+      tileName: 'DNS',
+      price: 100,
       highestBid: 120,
       highestBidder: 'p2',
       highestBidderName: 'Player',
@@ -457,7 +489,7 @@ describe('finalizeAuction', () => {
     };
     finalizeAuction(state);
     expect(state.players.p2.accountBalance).toBe(880);
-    expect(state.boardState.ownedProps[1].id).toBe('p2');
+    expect(state.boardState.ownedProps[6].id).toBe('p2');
     expect(state.boardState.auction).toBeNull();
   });
 
@@ -465,9 +497,9 @@ describe('finalizeAuction', () => {
     const state = makeState();
     addPlayer(state, 'p1');
     state.boardState.auction = {
-      tileID: 1,
-      tileName: 'Parker St.',
-      price: 60,
+      tileID: 6,
+      tileName: 'DNS',
+      price: 100,
       highestBid: 0,
       highestBidder: null,
       highestBidderName: null,
@@ -476,7 +508,7 @@ describe('finalizeAuction', () => {
       timer: 0,
     };
     finalizeAuction(state);
-    expect(state.boardState.ownedProps[1]).toBeUndefined();
+    expect(state.boardState.ownedProps[6]).toBeUndefined();
     expect(state.boardState.auction).toBeNull();
   });
 });

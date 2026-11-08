@@ -11,16 +11,17 @@ import stateContext from '../internal';
 import displayPositionsContext from '../displayPositionsContext';
 import useSteppedPositions from '../useSteppedPositions';
 import Tile from './Tile';
-import initialState from './BoardInitState';
+import { tileState } from '@monopoly/shared';
 import Dice from './Dice';
 import Log from './Log';
 import Dashboard from './Dashboard';
-import cardFlipContext, { type CardFlipAction } from '../cardFlipContext';
+import cardFlipContext, { type CardFlipAction, type CardFlipItem } from '../cardFlipContext';
 import sellPromptContext from '../sellPromptContext';
-import backOfCards, { type BackCard } from './backOfCards';
 import type { SalePrompt } from '../types';
 
-const reducer = (state: BackCard[], action: CardFlipAction): BackCard[] => {
+const initialCardFlips: CardFlipItem[] = tileState.map((_, id) => ({ id, clicked: false }));
+
+const reducer = (state: CardFlipItem[], action: CardFlipAction): CardFlipItem[] => {
   switch (action.type) {
     case 'FLIP_CARD':
       return [...action.payload];
@@ -30,7 +31,7 @@ const reducer = (state: BackCard[], action: CardFlipAction): BackCard[] => {
 };
 
 function Board() {
-  const [cardsBack, dispatch] = useReducer(reducer, backOfCards);
+  const [cardsBack, dispatch] = useReducer(reducer, initialCardFlips);
   const { playerId, state } = useContext(stateContext);
 
   // Authoritative tile per player, from the server. The stepper walks the shown
@@ -44,7 +45,7 @@ function Board() {
   }, [state.players]);
   const displayPositions = useSteppedPositions(actualPositions);
 
-  const [tiles] = useState(initialState);
+  const tiles = tileState;
   const [openSale, setOpenSale] = useState<SalePrompt | false>(false);
   const [privateSale, setPrivateSale] = useState<SalePrompt | false>(false);
 
@@ -90,19 +91,19 @@ function Board() {
               {
                 tiles.map((tile, index) => {
                   if (index === 0) {
-                    return <Tile key={index} position="tile__start" id={index} initState={tile} />;
+                    return <Tile key={index} position="tile__start" id={index} tile={tile} />;
                   }
                   if (index > 0 && index <= 10) {
-                    return <Tile key={index} position="tile__horizontal--bottom" id={index} initState={tile} />;
+                    return <Tile key={index} position="tile__horizontal--bottom" id={index} tile={tile} />;
                   }
                   if (index >= 11 && index <= 19) {
-                    return <Tile key={index} position="tile__vertical--left" id={index} initState={tile} />;
+                    return <Tile key={index} position="tile__vertical--left" id={index} tile={tile} />;
                   }
                   if (index >= 20 && index <= 30) {
-                    return <Tile key={index} position="tile__horizontal--top" id={index} initState={tile} />;
+                    return <Tile key={index} position="tile__horizontal--top" id={index} tile={tile} />;
                   }
                   if (index >= 31 && index <= 39) {
-                    return <Tile key={index} position="tile__vertical--right" id={index} initState={tile} />;
+                    return <Tile key={index} position="tile__vertical--right" id={index} tile={tile} />;
                   }
                   return null;
                 })

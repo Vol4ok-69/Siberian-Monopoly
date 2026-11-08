@@ -9,14 +9,14 @@ export const ownsFullGroup = (state: GameState, ownerId: string, color: string):
 };
 
 // Rent owed for landing on an owned street: nothing if mortgaged, the house-tier
-// rent when built up, double the base rent for an unbuilt monopoly, else base.
+// rent when built up, monopoly rent (or double base) for an unbuilt monopoly, else base.
 export const streetRent = (state: GameState, tileIndex: number): number => {
   const owned = state.boardState.ownedProps[tileIndex];
   const tile = tileState[tileIndex];
   if (!owned || owned.mortgaged) return 0;
   const base = tile.rent ?? 0;
   if (owned.houses > 0 && tile.rentTiers) return tile.rentTiers[owned.houses - 1];
-  if (ownsFullGroup(state, owned.id, tile.color ?? '')) return base * 2;
+  if (ownsFullGroup(state, owned.id, tile.color ?? '')) return tile.monopolyRent ?? (base * 2);
   return base;
 };
 
@@ -60,7 +60,7 @@ export const sellHouse = (state: GameState, playerId: string, tileID: number): v
   owned.houses -= 1;
   const refund = Math.floor(tile.houseCost / 2);
   player.accountBalance += refund;
-  sendToLog(state, `${player.name} sold a house on ${tile.streetName} for $${refund}M.`);
+  sendToLog(state, `${player.name} sold a house on ${tile.streetName} for $${refund}.`);
 };
 
 // Mortgage a property for half its price. Only allowed with no houses on it.
@@ -74,7 +74,7 @@ export const mortgageProperty = (state: GameState, playerId: string, tileID: num
   if (value <= 0) return;
   owned.mortgaged = true;
   player.accountBalance += value;
-  sendToLog(state, `${player.name} mortgaged ${tile.streetName} for $${value}M.`);
+  sendToLog(state, `${player.name} mortgaged ${tile.streetName} for $${value}.`);
 };
 
 // Lift a mortgage for half the price plus 10% interest.
@@ -84,12 +84,12 @@ export const unmortgageProperty = (state: GameState, playerId: string, tileID: n
   const player = state.players[playerId];
   if (!player || !owned || owned.id !== playerId) return;
   if (!owned.mortgaged) return;
-  const cost = Math.ceil(((tile.price ?? 0) / 2) * 1.1);
+  const cost = Math.ceil(Number((((tile.price ?? 0) / 2) * 1.1).toFixed(4)));
   if (player.accountBalance < cost) {
     sendToLog(state, `${player.name} can't afford to lift the mortgage on ${tile.streetName}.`);
     return;
   }
   owned.mortgaged = false;
   player.accountBalance -= cost;
-  sendToLog(state, `${player.name} lifted the mortgage on ${tile.streetName} for $${cost}M.`);
+  sendToLog(state, `${player.name} lifted the mortgage on ${tile.streetName} for $${cost}.`);
 };

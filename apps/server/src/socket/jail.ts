@@ -12,14 +12,14 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     if (!player || !player.isJail) return;
     if (state.boardState.currentPlayer.id !== socket.id) return;
     if (player.accountBalance < 50) {
-      sendToLog(state, `${player.name} can't afford the $50M bail.`);
+      sendToLog(state, `${player.name} can't afford the $50 bail.`);
       io.to(room.id).emit('update', state);
       return;
     }
     player.accountBalance -= 50;
     player.isJail = false;
     player.jailRounds = 0;
-    sendToLog(state, `${player.name} paid $50M bail and is free to move.`);
+    sendToLog(state, `${player.name} paid $50 bail and is free to move.`);
     io.to(room.id).emit('update', state);
   });
 

@@ -1,8 +1,8 @@
 import { useContext, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { tileState } from '@monopoly/shared';
 import stateContext from '../../internal';
 import sellPromptContext from '../../sellPromptContext';
-import tileNames from '../BoardInitState';
 import { useModalMotion } from './useModalMotion';
 
 // The two owner-initiated sale dialogs, driven by sellPromptContext: put a
@@ -42,11 +42,11 @@ export default function SellPrompts() {
               >
                 <h3 role="presentation" className="open-market__sell-toast__close" onClick={removeSellPropPrompt}>❌</h3>
                 <h3 className="open-market__sell-toast__title">
-                  Sell
+                  Продать
                   {' '}
-                  {tileNames[openSale.tileID].streetName}
+                  {tileState[openSale.tileID].streetName}
                   {' '}
-                  for:
+                  за:
                 </h3>
                 <form
                   onSubmit={e => {
@@ -59,17 +59,17 @@ export default function SellPrompts() {
                   }}
                   className="open-market__sell-toast__form"
                 >
-                  <label htmlFor="open-sale-price"> Input in millions. (e.g. 200 = $200M)</label>
+                  <label htmlFor="open-sale-price">Укажите цену продажи ($):</label>
                   <div className="open-market__sell-toast__input--container">
                     <input
                       id="open-sale-price"
                       className="open-market__sell-toast__input"
                       onChange={e => setPriceInput(parseInt(e.target.value, 10))}
                       type="number"
-                      min="20"
+                      min="1"
                       autoFocus
                     />
-                    <button className="open-market__sell-toast__button" type="submit">Put on the open market</button>
+                    <button className="open-market__sell-toast__button" type="submit">На рынок</button>
                   </div>
                 </form>
               </motion.article>
@@ -95,11 +95,11 @@ export default function SellPrompts() {
               >
                 <h3 role="presentation" className="open-market__sell-toast__close" onClick={removeSellPropPrompt}>❌</h3>
                 <h3 className="open-market__sell-toast__title">
-                  Make offer for
+                  Предложение за
                   {' '}
-                  {tileNames[privateSale.tileID].streetName}
+                  {tileState[privateSale.tileID].streetName}
                   {' '}
-                  for:
+                  на сумму:
                 </h3>
                 <form
                   onSubmit={e => {
@@ -110,17 +110,17 @@ export default function SellPrompts() {
                   }}
                   className="open-market__sell-toast__form"
                 >
-                  <label htmlFor="private-offer-price">Input in millions. e.g. 200 = $200M</label>
+                  <label htmlFor="private-offer-price">Укажите сумму предложения ($):</label>
                   <div className="open-market__sell-toast__input--container">
                     <input
                       id="private-offer-price"
                       className="open-market__sell-toast__input"
                       onChange={e => setOffer(parseInt(e.target.value, 10))}
                       type="number"
-                      min="20"
+                      min="1"
                       autoFocus
                     />
-                    <button className="open-market__sell-toast__button" type="submit">Make offer</button>
+                    <button className="open-market__sell-toast__button" type="submit">Предложить</button>
                   </div>
                 </form>
               </motion.article>

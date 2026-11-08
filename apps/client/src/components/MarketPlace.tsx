@@ -32,9 +32,7 @@ const MarketPlace = () => {
           {state.loaded
             ? items.map(item => (
               <p key={item}>
-                $
-                {openMarket[Number(item)].price}
-                M
+                ${openMarket[Number(item)].price}
               </p>
             ))
             : null}

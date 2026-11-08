@@ -4,26 +4,51 @@
 export type TileType =
   | 'start'
   | 'normal'
-  | 'chest'
+  | 'bookmaker'
+  | 'car'
+  | 'gamedev'
   | 'chance'
-  | 'expense'
-  | 'railroad'
+  | 'tax'
   | 'jail'
   | 'gojail'
+  | 'rest'
+  | 'chest'
+  | 'expense'
+  | 'railroad'
   | 'company'
   | 'parking';
 
 export interface Tile {
+  id: number;
+  cellNumber: number;
   streetName: string;
   tileType: TileType;
   color?: string;
+  colorHex?: string;
+  industry?: string;
+  logo?: string;
   price?: number;
+  mortgage?: number;
   // Base rent (no houses, not a monopoly).
   rent?: number;
-  // Rent with [1, 2, 3, 4 houses, hotel]. Only on buildable street tiles.
+  // Rent with an unbuilt monopoly (without branches).
+  monopolyRent?: number;
+  // Rent with [1, 2, 3, 4 houses, hotel/HQ]. Only on buildable street tiles.
   rentTiers?: number[];
   // Cost of one house/hotel on this tile's colour group.
   houseCost?: number;
+  // Mandatory bet tiers for bookmakers [no branch, 1, 2, 3, 4, HQ].
+  bookmakerBets?: number[];
+  // Car company rent tiers [1, 2, 3, 4 cars].
+  carRentTiers?: number[];
+  // Gamedev company rent multipliers [1 company, 2 companies].
+  gamedevMultipliers?: number[];
+  // Fixed tax amount.
+  taxAmount?: number;
+  // Tax percentage.
+  taxPercent?: number;
+  // Special mechanic description.
+  specialMechanic?: string;
 }
 
 // A Chance / Community Chest card. Every field except `message` is an optional

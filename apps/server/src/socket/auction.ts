@@ -77,7 +77,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     auction.passed = [];
     // Keep the auction open a little longer after a fresh bid.
     if (auction.timer < 15) auction.timer = 15;
-    sendToLog(state, `${player.name} bid $${auction.highestBid}M for ${auction.tileName}.`);
+    sendToLog(state, `${player.name} bid $${auction.highestBid} for ${auction.tileName}.`);
     io.to(room.id).emit('update', state);
   });
 
