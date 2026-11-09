@@ -33,12 +33,13 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const houses = owned?.houses ?? 0;
   const isMortgaged = !!owned?.mortgaged;
   const mortgageValue = tile?.mortgage ?? Math.floor((tile?.price ?? 0) / 2);
-  const unmortgageCost = Math.ceil(((tile?.price ?? 0) / 2) * 1.1);
+  const unmortgageCost = Math.ceil(((tile?.price ?? 0) * 55) / 100);
 
+  const groupHasHouses = group ? group.some(t => (state.boardState.ownedProps[t]?.houses ?? 0) > 0) : false;
   const canBuild = isBuildable && ownsGroup && !groupHasMortgage && !isMortgaged
     && houses < 5 && houses === minGroupHouses && myBalance >= houseCost;
   const canSellHouse = isBuildable && houses > 0 && houses === maxGroupHouses;
-  const canMortgage = !isMortgaged && houses === 0 && !!tile?.price;
+  const canMortgage = !isMortgaged && houses === 0 && !groupHasHouses && !!tile?.price;
   const canUnmortgage = isMortgaged && myBalance >= unmortgageCost;
 
   const buildTitle = (() => {
@@ -50,13 +51,13 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
     return `Недостаточно средств ($${houseCost})`;
   })();
   const sellHouseTitle = (() => {
-    if (canSellHouse) return 'Продать филиал';
+    if (canSellHouse) return `Продать филиал (+100% возврат $${houseCost})`;
     if (houses === 0) return 'Нет филиалов для продажи';
     return 'Продавайте с самого застроенного объекта';
   })();
   const mortgageTitle = (() => {
     if (canMortgage) return `Заложить за $${mortgageValue}`;
-    if (houses > 0) return 'Сначала продайте все филиалы отрасли';
+    if (houses > 0 || groupHasHouses) return 'Сначала продайте все филиалы отрасли';
     return 'Уже в залоге';
   })();
   const unmortgageTitle = canUnmortgage
@@ -221,7 +222,21 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
             {typeof tile.rent === 'number' && tile.tileType === 'normal' ? (
               <p className="tile-back__rent">{`Базовая аренда: $${tile.rent}`}</p>
             ) : null}
+            <p className="tile-back__mortgage-info" style={{ fontSize: '0.82vmin', color: '#555', margin: '0.1vmin 0' }}>
+              {`Залог: +$${mortgageValue} | Выкуп: -$${unmortgageCost}`}
+            </p>
           </section>
+        ) : null}
+        {tile.price ? (
+          <div className="tile-back__owner-status" style={{ fontSize: '0.9vmin', margin: '0.15vmin 0', fontWeight: 600 }}>
+            {ownership ? (
+              <span style={{ color: state.boardState.ownedProps[id]?.color ?? '#222' }}>
+                {`Владелец: ${state.players[ownership]?.name ?? 'Игрок'}`}
+              </span>
+            ) : (
+              <span style={{ color: '#2e7d32' }}>Свободна</span>
+            )}
+          </div>
         ) : null}
         <p className="tile-back__line" />
         {renderDetails()}

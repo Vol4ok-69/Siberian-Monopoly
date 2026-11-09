@@ -48,6 +48,7 @@ const initialState: GameState = {
     openMarket: {},
     winner: null,
     auction: null,
+    restFund: 0,
   },
   players: {},
   turnInfo: {},

@@ -71,7 +71,7 @@ function Tile({ id, position, tile: propsTile }: TileProps) {
           ? (
             <div
               className="tile__owner-frame"
-              title="Owned property"
+              title={`Владелец: ${state.players[owned.id]?.name ?? 'Игрок'}`}
               style={{ '--owner-color': owned.color } as CSSProperties}
             />
           )

@@ -1,4 +1,3 @@
-import { tileState } from '@monopoly/shared';
 import {
   sendToLog,
   nextTurn,
@@ -6,6 +5,7 @@ import {
   movePlayer,
   resolveTile,
   handleJailRoll,
+  buyProperty,
 } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
@@ -62,23 +62,11 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const player = state.players[socket.id];
     if (!player) return;
     if (state.boardState.currentPlayer.id !== socket.id) return;
-    if (!state.turnInfo.canBuyProp) return;
-    const { currentTile, name } = player;
-    const price = tileState[currentTile].price ?? 0;
-    if (player.accountBalance < price) {
-      sendToLog(state, `${name} can't afford ${tileState[currentTile].streetName}.`);
+    const result = buyProperty(state, socket.id);
+    if (!result.success) {
       io.to(room.id).emit('update', state);
       return;
     }
-    player.accountBalance -= price;
-    state.boardState.ownedProps[currentTile] = {
-      id: socket.id,
-      color: player.color,
-      houses: 0,
-      mortgaged: false,
-    };
-    sendToLog(state, `${name} bought a property!`);
-    nextTurn(state);
     io.to(room.id).emit('update', state);
   });
 }

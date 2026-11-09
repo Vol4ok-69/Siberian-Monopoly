@@ -35,6 +35,7 @@ const freshState = (): GameState => ({
     openMarket: {},
     winner: null,
     auction: null,
+    restFund: 0,
   },
   players: {},
   turnInfo: {},

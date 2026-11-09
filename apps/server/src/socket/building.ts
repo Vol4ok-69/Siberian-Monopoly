@@ -13,7 +13,8 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    if (state.boardState.winner) return;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
+    if (typeof tileID !== 'number') return;
     buildHouse(state, socket.id, tileID);
     io.to(room.id).emit('update', state);
   });
@@ -23,7 +24,8 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    if (state.boardState.winner) return;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
+    if (typeof tileID !== 'number') return;
     sellHouse(state, socket.id, tileID);
     io.to(room.id).emit('update', state);
   });
@@ -33,7 +35,8 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    if (state.boardState.winner) return;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
+    if (typeof tileID !== 'number') return;
     mortgageProperty(state, socket.id, tileID);
     io.to(room.id).emit('update', state);
   });
@@ -43,7 +46,8 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    if (state.boardState.winner) return;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
+    if (typeof tileID !== 'number') return;
     unmortgageProperty(state, socket.id, tileID);
     io.to(room.id).emit('update', state);
   });

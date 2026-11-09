@@ -6,7 +6,10 @@ export {
 export { checkBalance, checkWinner, nextTurn } from './turn';
 export { rollDice, movePlayer } from './dice';
 export {
+  isPurchasableTile,
+  buyProperty,
   ownsFullGroup,
+  getRentRecipient,
   streetRent,
   buildHouse,
   sellHouse,

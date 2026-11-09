@@ -47,6 +47,7 @@ const makeState = (): GameState => ({
     openMarket: {},
     winner: null,
     auction: null,
+    restFund: 0,
   },
   players: {},
   turnInfo: {},
@@ -209,7 +210,7 @@ describe('buildHouse', () => {
 });
 
 describe('sellHouse', () => {
-  it('refunds half the build cost and keeps the group even', () => {
+  it('refunds 100% of the build cost and keeps the group even', () => {
     const state = makeState();
     addPlayer(state, 'p1', { accountBalance: 0 });
     own(state, 6, 'p1', { houses: 2 });
@@ -219,7 +220,7 @@ describe('sellHouse', () => {
     // Tile 6 is at the group max, so it can be sold down first.
     sellHouse(state, 'p1', 6);
     expect(state.boardState.ownedProps[6].houses).toBe(1);
-    expect(state.players.p1.accountBalance).toBe(25);
+    expect(state.players.p1.accountBalance).toBe(50);
 
     // Now all are level; selling from tile 8 when tile 6 was bumped back up is blocked.
     own(state, 6, 'p1', { houses: 2 });
@@ -368,7 +369,7 @@ describe('resolveTile', () => {
 
   it('scales railroad rent with the number owned', () => {
     const originalType = tileState[5].tileType;
-    (tileState[5] as any).tileType = 'railroad';
+    (tileState[5] as unknown as { tileType: string }).tileType = 'railroad';
     try {
       const state = makeState();
       addPlayer(state, 'p1', { currentTile: 5, accountBalance: 1000 });
@@ -380,13 +381,13 @@ describe('resolveTile', () => {
       expect(state.players.p1.accountBalance).toBe(950);
       expect(state.players.p2.accountBalance).toBe(1050);
     } finally {
-      (tileState[5] as any).tileType = originalType;
+      (tileState[5] as unknown as { tileType: string }).tileType = originalType;
     }
   });
 
   it('charges company rent based on the dice roll', () => {
     const originalType = tileState[12].tileType;
-    (tileState[12] as any).tileType = 'company';
+    (tileState[12] as unknown as { tileType: string }).tileType = 'company';
     try {
       const state = makeState();
       addPlayer(state, 'p1', { currentTile: 12, accountBalance: 1000 });
@@ -397,13 +398,13 @@ describe('resolveTile', () => {
       expect(state.players.p1.accountBalance).toBe(968);
       expect(state.players.p2.accountBalance).toBe(1032);
     } finally {
-      (tileState[12] as any).tileType = originalType;
+      (tileState[12] as unknown as { tileType: string }).tileType = originalType;
     }
   });
 
   it('charges an expense tile against the bank', () => {
     const originalType = tileState[4].tileType;
-    (tileState[4] as any).tileType = 'expense';
+    (tileState[4] as unknown as { tileType: string }).tileType = 'expense';
     try {
       const state = makeState();
       addPlayer(state, 'p1', { currentTile: 4, accountBalance: 1000 });
@@ -411,7 +412,7 @@ describe('resolveTile', () => {
       // tile 4 taxAmount is 200.
       expect(state.players.p1.accountBalance).toBe(800);
     } finally {
-      (tileState[4] as any).tileType = originalType;
+      (tileState[4] as unknown as { tileType: string }).tileType = originalType;
     }
   });
 

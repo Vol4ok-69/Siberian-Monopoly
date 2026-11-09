@@ -155,6 +155,8 @@ export interface BoardState {
   winner: FinishedPlayer | null;
   // The live property auction, or null when none is running.
   auction: Auction | null;
+  // Accumulated fund for the "Rest" tile ("Кубышка").
+  restFund: number;
 }
 
 export interface GameState {

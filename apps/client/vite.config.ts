@@ -19,7 +19,8 @@ export default defineConfig(({ mode }) => {
       __SOCKET_URL__: JSON.stringify(socketUrl),
     },
     server: {
-      port: 5173,
+      host: '0.0.0.0',
+	  port: 5173,
       proxy: {
         '/socket.io': {
           target: 'http://localhost:8080',
