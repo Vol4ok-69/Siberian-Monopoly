@@ -14,6 +14,7 @@ import RestPanel from './dashboard/RestPanel';
 import CreditPanel from './dashboard/CreditPanel';
 import TradePanel from './dashboard/TradePanel';
 import DebtResolutionPanel from './dashboard/DebtResolutionPanel';
+import EventBanner from './dashboard/EventBanner';
 import WinnerBanner from './dashboard/WinnerBanner';
 
 export default function Dashboard() {
@@ -56,6 +57,7 @@ export default function Dashboard() {
           <BookmakerPrompt />
           <RestPanel />
           <DebtResolutionPanel />
+          <EventBanner />
           <CreditPanel />
           <TradePanel />
           <SellPrompts />

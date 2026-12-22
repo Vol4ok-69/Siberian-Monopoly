@@ -8,9 +8,11 @@ import {
   resolveBookmakerTimeout,
   resolveRestTimeout,
   sendToLog,
+  updateAccelerationTier,
+  checkAccelerationWarning,
 } from '../game';
 import type { Room } from '../rooms';
-import { getRoom } from '../rooms';
+import { getRoom, getSocketPlayerId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import type { GameState } from '@monopoly/shared';
 
@@ -36,6 +38,34 @@ export const clearRoomTimers = (room: Room): void => {
     room.auctionTimer = undefined;
   }
   room.activeTurnPlayerId = undefined;
+};
+
+export const startAccelerationTimer = (io: AppServer, room: Room): void => {
+  if (room.accelerationTimer) {
+    clearInterval(room.accelerationTimer);
+    room.accelerationTimer = undefined;
+  }
+  if (!room.warnedAccelerationTiers) {
+    room.warnedAccelerationTiers = new Set();
+  }
+  room.accelerationTimer = setInterval(() => {
+    if (!room.state.boardState.gameStarted || room.state.boardState.winner) {
+      if (room.accelerationTimer) {
+        clearInterval(room.accelerationTimer);
+        room.accelerationTimer = undefined;
+      }
+      return;
+    }
+    const now = Date.now();
+    const warning = checkAccelerationWarning(room.state, now, room.warnedAccelerationTiers!);
+    if (warning) {
+      io.to(room.id).emit('acceleration warning', warning);
+    }
+    const updated = updateAccelerationTier(room.state, now);
+    if (updated.changed) {
+      io.to(room.id).emit('update', room.state);
+    }
+  }, 15_000);
 };
 
 // Start or restart the ordinary game turn timer.
@@ -111,6 +141,10 @@ export const pauseTurnTimer = (room: Room): void => {
 // Starts a fresh full interval only when the active turn has actually transitioned to another player
 // (or when no timer is tracked yet for the current player).
 export const syncTurnTimer = (io: AppServer, room: Room): void => {
+  if (room.state.turnInfo.lastGlobalEventNotification) {
+    io.to(room.id).emit('global event started', room.state.turnInfo.lastGlobalEventNotification);
+    delete room.state.turnInfo.lastGlobalEventNotification;
+  }
   if (!room.state.boardState.gameStarted || room.state.boardState.winner) {
     clearRoomTimers(room);
     return;
@@ -212,12 +246,13 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    const player = state.players[socket.id];
+    const playerId = getSocketPlayerId(socket);
+    const player = state.players[playerId];
     if (!player) return;
-    if (state.boardState.currentPlayer.id !== socket.id) return;
+    if (state.boardState.currentPlayer.id !== playerId) return;
     if (!state.turnInfo.canBuyProp) return;
     if (state.boardState.auction) return;
-    beginAuction(io, room, player.currentTile, socket.id);
+    beginAuction(io, room, player.currentTile, playerId);
   });
 
   // Place a bid in the running sequential auction (current turn player only).
@@ -226,7 +261,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     if (!room) return;
     const { state } = room;
     const duration = getPartyTurnDuration(state, room);
-    const result = placeAuctionBid(state, socket.id, duration);
+    const result = placeAuctionBid(state, getSocketPlayerId(socket), duration);
     if (!result.success) return;
     if (result.shouldEndAuction) {
       endAuction(io, room);
@@ -247,7 +282,7 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     if (!room) return;
     const { state } = room;
     const duration = getPartyTurnDuration(state, room);
-    const result = passAuctionBid(state, socket.id, duration);
+    const result = passAuctionBid(state, getSocketPlayerId(socket), duration);
     if (!result.success) return;
     if (result.shouldEndAuction) {
       endAuction(io, room);

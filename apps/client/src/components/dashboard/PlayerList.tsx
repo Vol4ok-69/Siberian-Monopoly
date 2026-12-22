@@ -18,14 +18,16 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
           <ul className="player-list">
             {Object.keys(state.players).map((player) => {
               const {
-                name, color, accountBalance, isJail, getOutOfJailCards,
+                name, color, accountBalance, isJail, getOutOfJailCards, connected, temporaryEffects,
               } = state.players[player];
               const isCurrent = activePlayerId === player;
+              const isDisconnected = connected === false;
+              const hasSkipTurn = Boolean(temporaryEffects?.some((e) => e.type === 'skip_turn' && e.remainingTurns > 0));
               return (
                 <li
                   key={player}
                   className={`player-card${isCurrent ? ' player-card--active' : ''}`}
-                  style={{ borderLeftColor: color }}
+                  style={{ borderLeftColor: color, opacity: isDisconnected ? 0.55 : 1 }}
                 >
                   <span className="player-card__disc" style={{ backgroundColor: color }}>
                     <span className="player-card__initial">{name.slice(0, 1).toUpperCase()}</span>
@@ -33,6 +35,12 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
                   <div className="player-card__info">
                     <span className="player-card__name">
                       {name}
+                      {isDisconnected
+                        ? <span className="player-card__tag" title="Отключён (ожидание переподключения)">🔌</span>
+                        : null}
+                      {hasSkipTurn
+                        ? <span className="player-card__tag" title="Пропуск следующего хода">⏭</span>
+                        : null}
                       {isJail
                         ? <span className="player-card__tag" title="Currently in jail">🔒</span>
                         : null}

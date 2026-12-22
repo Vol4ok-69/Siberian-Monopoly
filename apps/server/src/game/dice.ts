@@ -1,5 +1,6 @@
-import { roundMoney, type GameState, type DiceValue, type Die } from '@monopoly/shared';
+import type { GameState, DiceValue, Die } from '@monopoly/shared';
 import { sendToLog } from './text';
+import { applyStartBonus } from './acceleration';
 
 // Roll two dice server-side (the only source of truth for a roll).
 export const rollDice = (): DiceValue => {
@@ -7,7 +8,7 @@ export const rollDice = (): DiceValue => {
   return { dice1: rollOne(), dice2: rollOne() };
 };
 
-// Advance a player `steps` tiles forward, granting the pass-GO bonus on wrap.
+// Advance a player `steps` tiles forward, granting the pass-GO / exact-GO bonus on wrap.
 export const movePlayer = (state: GameState, playerId: string, steps: number): void => {
   const player = state.players[playerId];
   if (!player) return;
@@ -16,7 +17,15 @@ export const movePlayer = (state: GameState, playerId: string, steps: number): v
     player.currentTile = from + steps;
   } else {
     player.currentTile = from + steps - 40;
-    player.accountBalance = roundMoney(player.accountBalance + 200);
-    sendToLog(state, `${player.name} has passed start and received $200`);
+    const isExact = player.currentTile === 0;
+    const bonus = applyStartBonus(state, playerId, isExact);
+    if (bonus > 0) {
+      sendToLog(
+        state,
+        isExact
+          ? `${player.name} landed exactly on start and received $${bonus}`
+          : `${player.name} has passed start and received $${bonus}`,
+      );
+    }
   }
 };

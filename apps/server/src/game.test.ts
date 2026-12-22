@@ -115,7 +115,7 @@ describe('movePlayer', () => {
     addPlayer(state, 'p1', { currentTile: 38, accountBalance: 1500 });
     movePlayer(state, 'p1', 2);
     expect(state.players.p1.currentTile).toBe(0);
-    expect(state.players.p1.accountBalance).toBe(1700);
+    expect(state.players.p1.accountBalance).toBe(1900);
   });
 });
 

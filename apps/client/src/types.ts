@@ -47,6 +47,7 @@ export interface SocketFunctions {
   tradeDecline: (tradeId: string) => void;
   payDebt: () => void;
   declareBankruptcy: () => void;
+  cyberattackContribute: (amount: number) => void;
 }
 
 export interface StateContextValue {

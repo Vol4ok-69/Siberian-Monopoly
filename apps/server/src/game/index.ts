@@ -58,3 +58,27 @@ export {
   declineTradeOffer,
   type TradeActionResult,
 } from './trade';
+export {
+  getCurrentAcceleration,
+  updateAccelerationTier,
+  checkAccelerationWarning,
+  applyStartBonus,
+} from './acceleration';
+export {
+  isPropertySealed,
+  isCyberattackedIndustry,
+  addSkipTurnEffect,
+  addHrOfferEffect,
+  getRareTraitChance,
+  rollRareTraitForTile,
+  applyGamedevWipe,
+  type RareTraitRng,
+  type RareTraitOutcome,
+} from './rareTraits';
+export {
+  ALL_GLOBAL_EVENTS,
+  triggerGlobalEvent,
+  contributeToCyberattack,
+  onRoundCompleted,
+  type GlobalEventRng,
+} from './globalEvents';

@@ -1,6 +1,10 @@
 import { useEffect, useReducer, useState } from 'react';
 import { io } from 'socket.io-client';
-import type { GameState } from '@monopoly/shared';
+import type {
+  GameState,
+  GlobalEventNotification,
+  AccelerationNotification,
+} from '@monopoly/shared';
 import Board from './components/Board';
 import JoinForm from './components/JoinForm';
 import stateContext from './internal';
@@ -44,7 +48,10 @@ const socketFunctions: SocketFunctions = {
   tradeDecline: (tradeId) => socket.emit('trade decline', tradeId),
   payDebt: () => socket.emit('pay debt'),
   declareBankruptcy: () => socket.emit('declare bankruptcy'),
+  cyberattackContribute: (amount) => socket.emit('cyberattack contribute', { amount }),
 };
+
+const SESSION_KEY = 'monopoly_session';
 
 const initialState: GameState = {
   boardState: {
@@ -81,6 +88,7 @@ export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [playerId, setPlayerId] = useState<string | false>(false);
   const [joined, setJoined] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
 
   const handleJoin = (name: string, roomId: string) => {
     socketFunctions.newPlayer(name, roomId);
@@ -88,11 +96,48 @@ export default function App() {
   };
 
   useEffect(() => {
-    const onConnect = () => setPlayerId(socket.id ?? false);
+    const onConnect = () => {
+      try {
+        const raw = sessionStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw) as { sessionToken?: string; roomId?: string; playerId?: string };
+          if (saved.sessionToken && saved.roomId) {
+            socket.emit('reconnect player', { sessionToken: saved.sessionToken, roomId: saved.roomId });
+            if (saved.playerId) setPlayerId(saved.playerId);
+            return;
+          }
+        }
+      } catch {
+        // Ignore invalid sessionStorage data.
+      }
+      setPlayerId(socket.id ?? false);
+    };
+    const showToast = (msg: string) => {
+      setToast(msg);
+      setTimeout(() => setToast((prev) => (prev === msg ? null : prev)), 6000);
+    };
+    const onSessionAssigned = (payload: { sessionToken: string; playerId: string; roomId: string }) => {
+      setPlayerId(payload.playerId);
+      setJoined(true);
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+      } catch {
+        // Ignore storage quota errors.
+      }
+    };
+    const onGlobalEvent = (ev: GlobalEventNotification) => {
+      showToast(`Глобальное событие: ${ev.title} — ${ev.description}`);
+    };
+    const onAccelerationWarning = (w: AccelerationNotification) => {
+      showToast(`Через ${w.secondsUntilChange} с начнётся ступень ускорения ${w.nextTier} (налог на аренду ${Math.round(w.nextRentTax * 100)}%).`);
+    };
     const onUpdate = (newState: GameState) => dispatch({ type: 'updateGameState', payload: newState });
 
-    if (socket.connected) setPlayerId(socket.id ?? false);
+    if (socket.connected) onConnect();
     socket.on('connect', onConnect);
+    socket.on('session assigned', onSessionAssigned);
+    socket.on('global event started', onGlobalEvent);
+    socket.on('acceleration warning', onAccelerationWarning);
     socket.on('update', onUpdate);
 
     const preventUnload = () => false;
@@ -100,6 +145,9 @@ export default function App() {
 
     return () => {
       socket.off('connect', onConnect);
+      socket.off('session assigned', onSessionAssigned);
+      socket.off('global event started', onGlobalEvent);
+      socket.off('acceleration warning', onAccelerationWarning);
       socket.off('update', onUpdate);
       if (window.onbeforeunload === preventUnload) window.onbeforeunload = null;
     };
@@ -111,6 +159,26 @@ export default function App() {
     }}
     >
       <main className="App">
+        {toast ? (
+          <div
+            role="status"
+            style={{
+              position: 'fixed',
+              top: '12px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 9999,
+              padding: '8px 16px',
+              borderRadius: '8px',
+              background: '#323232',
+              color: '#fff',
+              fontSize: '13px',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
+            }}
+          >
+            {toast}
+          </div>
+        ) : null}
         {joined ? <Board /> : <JoinForm onJoin={handleJoin} />}
       </main>
     </stateContext.Provider>

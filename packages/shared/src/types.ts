@@ -86,6 +86,48 @@ export interface PlayerLoan {
   paymentPerTurn: number;
 }
 
+export type TemporaryPlayerEffect =
+  | { type: 'skip_turn'; remainingTurns: number; reason: string }
+  | { type: 'hr_offer'; payerId: string; tileIndex: number; remainingRounds: number };
+
+export type GlobalEventType =
+  | 'uav_attack'
+  | 'arrest'
+  | 'commodity_dividends'
+  | 'tax_audit'
+  | 'cyberattack'
+  | 'logistics_crisis'
+  | 'import_substitution'
+  | 'capital_amnesty'
+  | 'consumer_boom'
+  | 'antimonopoly_law'
+  | 'black_friday';
+
+export interface ActiveGlobalEvent {
+  type: GlobalEventType;
+  title: string;
+  description: string;
+  remainingRounds: number;
+  affectedTiles?: number[];
+  cyberattackCollected?: number;
+  cyberattackTarget?: number;
+}
+
+export interface GlobalEventNotification {
+  type: GlobalEventType;
+  title: string;
+  description: string;
+  remainingRounds: number;
+}
+
+export interface AccelerationNotification {
+  nextTier: number;
+  secondsUntilChange: number;
+  nextPassStart: number;
+  nextExactStart: number;
+  nextRentTax: number;
+}
+
 export interface Player {
   name: string;
   currentTile: number;
@@ -96,6 +138,8 @@ export interface Player {
   // Number of "Get out of jail free" cards the player is holding.
   getOutOfJailCards: number;
   activeLoan: PlayerLoan | null;
+  connected?: boolean;
+  temporaryEffects?: TemporaryPlayerEffect[];
 }
 
 export interface FinishedPlayer {
@@ -110,6 +154,8 @@ export interface OwnedProp {
   houses: number;
   // Whether the property is mortgaged (collects no rent while mortgaged).
   mortgaged: boolean;
+  // Remaining full rounds this property is sealed (rent = 0, rare traits disabled).
+  sealedRounds?: number;
 }
 
 export interface OpenMarketEntry {
@@ -186,6 +232,8 @@ export interface TurnInfo {
   tradeOffersMadeThisTurn?: number;
   // Active mandatory debt that blocks turn progression until settled, bought out, or bankrupted.
   pendingDebtResolution?: DebtResolutionInfo;
+  // Transient notification emitted to room clients once when a global event starts.
+  lastGlobalEventNotification?: GlobalEventNotification;
 }
 
 // A live auction for a property the current player declined to buy. Any active
@@ -226,6 +274,12 @@ export interface BoardState {
   restFund: number;
   // Current party turn duration in seconds (0 = off, 30, 60, 90, 120). Default is 90.
   turnDuration?: number;
+  // Stage 4C: Dynamic acceleration / deflation & global events.
+  gameStartTime?: number;
+  accelerationTier?: number;
+  currentRentTax?: number;
+  roundCount?: number;
+  activeGlobalEvent?: ActiveGlobalEvent | null;
 }
 
 export type TurnTimerSetting = 0 | 30 | 60 | 90 | 120;

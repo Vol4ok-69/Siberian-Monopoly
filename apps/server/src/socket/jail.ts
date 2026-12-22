@@ -1,6 +1,6 @@
 import { JAIL_BAIL_AMOUNT, roundMoney } from '@monopoly/shared';
 import { sendToLog } from '../game';
-import { getRoom } from '../rooms';
+import { getRoom, getSocketPlayerId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 
 export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
@@ -9,9 +9,10 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    const player = state.players[socket.id];
+    const playerId = getSocketPlayerId(socket);
+    const player = state.players[playerId];
     if (!player || !player.isJail) return;
-    if (state.boardState.currentPlayer.id !== socket.id) return;
+    if (state.boardState.currentPlayer.id !== playerId) return;
     if (state.turnInfo.pendingLoanPayment) return;
     if (state.turnInfo.pendingDebtResolution) return;
     if (player.accountBalance < JAIL_BAIL_AMOUNT) {
@@ -32,9 +33,10 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    const player = state.players[socket.id];
+    const playerId = getSocketPlayerId(socket);
+    const player = state.players[playerId];
     if (!player || !player.isJail) return;
-    if (state.boardState.currentPlayer.id !== socket.id) return;
+    if (state.boardState.currentPlayer.id !== playerId) return;
     if (player.getOutOfJailCards < 1) return;
     player.getOutOfJailCards -= 1;
     player.isJail = false;

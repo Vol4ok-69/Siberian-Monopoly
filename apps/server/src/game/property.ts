@@ -5,6 +5,8 @@ import {
   gamedevTiles,
   calculateBookmakerBet,
   calculateUnmortgageCost,
+  BLACK_FRIDAY_DISCOUNT,
+  RARE_TRAIT_CHANCE_DEFAULT,
   roundMoney,
   type GameState,
   type Player,
@@ -60,7 +62,9 @@ export const buyProperty = (
     return { success: false, error: 'Покупка недоступна в данный момент' };
   }
 
-  const price = tile.price ?? 0;
+  const basePrice = tile.price ?? 0;
+  const isBlackFriday = state.boardState.activeGlobalEvent?.type === 'black_friday';
+  const price = isBlackFriday ? Math.floor(basePrice * (1 - BLACK_FRIDAY_DISCOUNT)) : basePrice;
   if (player.accountBalance < price) {
     sendToLog(state, `${player.name} не может позволить себе ${tile.streetName} за $${price}.`);
     return { success: false, error: 'Недостаточно средств' };
@@ -100,11 +104,18 @@ export const streetRent = (state: GameState, tileIndex: number, payingPlayerId?:
   const owned = state.boardState.ownedProps[tileIndex];
   const tile = tileState[tileIndex];
   if (!owned || owned.mortgaged) return 0;
+  if ((owned.sealedRounds ?? 0) > 0) return 0;
+  const ev = state.boardState.activeGlobalEvent;
+  if (ev?.type === 'cyberattack' && (tile.color === 'blue' || tile.color === 'pink')) return 0;
   if (payingPlayerId && owned.id === payingPlayerId) return 0;
   const base = tile.rent ?? 0;
-  if (owned.houses > 0 && tile.rentTiers) return tile.rentTiers[owned.houses - 1];
-  if (ownsFullGroup(state, owned.id, tile.color ?? '')) return tile.monopolyRent ?? (base * 2);
-  return base;
+  let amount = base;
+  if (owned.houses > 0 && tile.rentTiers) amount = tile.rentTiers[owned.houses - 1];
+  else if (ownsFullGroup(state, owned.id, tile.color ?? '')) amount = tile.monopolyRent ?? (base * 2);
+  if (ev?.type === 'consumer_boom' && (tile.color === 'yellow' || tile.color === 'green')) {
+    amount = Math.floor(amount * 1.5);
+  }
+  return amount;
 };
 
 // Rent owed for landing on an automotive company: $25 for 1, $50 for 2, $100 for 3, $200 for 4.
@@ -113,6 +124,7 @@ export const carRent = (state: GameState, tileIndex: number, payingPlayerId?: st
   const owned = state.boardState.ownedProps[tileIndex];
   const tile = tileState[tileIndex];
   if (!owned || owned.mortgaged) return 0;
+  if ((owned.sealedRounds ?? 0) > 0) return 0;
   if (payingPlayerId && owned.id === payingPlayerId) return 0;
 
   // Count all cars of this owner across all car tiles (mortgaged cars count toward ownership).
@@ -123,7 +135,11 @@ export const carRent = (state: GameState, tileIndex: number, payingPlayerId?: st
   if (carCount === 0) return 0;
   const tiers = tile.carRentTiers ?? [25, 50, 100, 200];
   const index = Math.min(carCount, tiers.length) - 1;
-  return tiers[index] ?? 0;
+  let amount = tiers[index] ?? 0;
+  if (state.boardState.activeGlobalEvent?.type === 'logistics_crisis') {
+    amount = Math.floor(amount * 0.5);
+  }
+  return amount;
 };
 
 // Rent owed for landing on a gamedev company: 10x dice sum for 1 company, 25x for 2.
@@ -138,6 +154,7 @@ export const gamedevRent = (
   const owned = state.boardState.ownedProps[tileIndex];
   const tile = tileState[tileIndex];
   if (!owned || owned.mortgaged) return 0;
+  if ((owned.sealedRounds ?? 0) > 0) return 0;
   if (payingPlayerId && owned.id === payingPlayerId) return 0;
 
   // Count all gamedev companies owned by this owner (mortgaged companies count toward ownership).
@@ -235,6 +252,7 @@ export const resolveBookmakerBet = (
   playerId: string,
   targetSum: number,
   mockDice?: DiceValue,
+  options?: { rareTraitRoll?: number },
 ): BookmakerBetResult => {
   const ctx = getBookmakerContext(state, playerId);
   if ('error' in ctx) {
@@ -262,6 +280,23 @@ export const resolveBookmakerBet = (
     state.turnInfo.bookmakerTargetSum = targetSum;
   }
   const diceSum = dice.dice1 + dice.dice2;
+
+  // Rare trait (5%): cancel bet completely — nobody pays anyone.
+  // When mockDice is supplied without explicit rareTraitRoll, skip random roll so deterministic tests don't flake.
+  const shouldRollRare = options?.rareTraitRoll !== undefined || !mockDice;
+  if (!existingRoll && shouldRollRare) {
+    const r = options?.rareTraitRoll ?? Math.random();
+    if (r < RARE_TRAIT_CHANCE_DEFAULT) {
+      state.boardState.diceValue = dice;
+      sendToLog(state, `${ctx.player.name}: редкая особенность букмекеров — ставка полностью отменена!`);
+      state.turnInfo.pendingBookmakerBet = false;
+      delete state.turnInfo.bookmakerDiceRoll;
+      delete state.turnInfo.bookmakerTargetSum;
+      checkBalance(state);
+      nextTurn(state);
+      return { success: true, won: false, diceSum, betAmount: ctx.betAmount, payout: 0 };
+    }
+  }
   const won = diceSum === targetSum;
 
   if (won) {
@@ -474,7 +509,10 @@ export const unmortgageProperty = (state: GameState, playerId: string, tileID: n
   if (!player || !owned || owned.id !== playerId) return false;
   if (!tile || !isPurchasableTile(tile)) return false;
   if (!owned.mortgaged) return false;
-  const cost = calculateUnmortgageCost(tile.price ?? 0);
+  const baseCost = calculateUnmortgageCost(tile.price ?? 0);
+  const cost = state.boardState.activeGlobalEvent?.type === 'black_friday'
+    ? Math.floor(baseCost * (1 - BLACK_FRIDAY_DISCOUNT))
+    : baseCost;
   if (player.accountBalance < cost) {
     sendToLog(state, `${player.name} не может позволить себе выкуп ${tile.streetName} за $${cost}.`);
     return false;

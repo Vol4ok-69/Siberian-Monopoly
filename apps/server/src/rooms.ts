@@ -3,6 +3,17 @@ import type { GameState } from '@monopoly/shared';
 // One independent game per room. `state` is mutated in place by the game logic
 // and socket handlers; `colors` is that room's pool of player colours (taken
 // with pop() on join, returned with push() on disconnect).
+export interface PlayerSession {
+  sessionToken: string;
+  playerId: string;
+  socketId: string;
+  roomId: string;
+  name: string;
+  color: string;
+  connected: boolean;
+  disconnectedAt?: number;
+}
+
 export interface Room {
   id: string;
   state: GameState;
@@ -18,7 +29,16 @@ export interface Room {
   auctionTimer?: ReturnType<typeof setInterval>;
   // Timeout handles for active counter-offers (30s expiration), keyed by tradeId.
   tradeTimers?: Map<string, ReturnType<typeof setTimeout>>;
+  // Interval handle for party acceleration / deflation checks.
+  accelerationTimer?: ReturnType<typeof setInterval>;
+  // Set of acceleration tiers for which a 60s warning was already emitted.
+  warnedAccelerationTiers?: Set<number>;
+  // Server-only session tokens mapped by token (NEVER stored inside GameState).
+  sessions?: Map<string, PlayerSession>;
 }
+
+export const getSocketPlayerId = (socket: { id: string; data: { playerId?: string } }): string =>
+  socket.data.playerId ?? socket.id;
 
 const rooms = new Map<string, Room>();
 
@@ -46,6 +66,10 @@ const freshState = (): GameState => ({
     auction: null,
     restFund: 0,
     turnDuration: 90,
+    accelerationTier: 0,
+    currentRentTax: 0,
+    roundCount: 0,
+    activeGlobalEvent: null,
   },
   players: {},
   turnInfo: {},

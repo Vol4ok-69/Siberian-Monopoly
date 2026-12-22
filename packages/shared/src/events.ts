@@ -12,7 +12,24 @@ import type {
   TurnTimerSetting,
   LoanTerm,
   ActiveTrade,
+  GlobalEventNotification,
+  AccelerationNotification,
 } from './types';
+
+export interface CyberattackContributionPayload {
+  amount: number;
+}
+
+export interface ReconnectPlayerPayload {
+  sessionToken: string;
+  roomId: string;
+}
+
+export interface SessionAssignedPayload {
+  sessionToken: string;
+  playerId: string;
+  roomId: string;
+}
 
 export interface CreateTradeOfferPayload {
   targetPlayerId: string;
@@ -50,6 +67,9 @@ export interface ServerToClientEvents {
   'offer accepted': (info: OfferResult) => void;
   'trade requested': (offer: TradeOfferDetails) => void;
   'trade resolved': (result: TradeResolutionDetails) => void;
+  'session assigned': (payload: SessionAssignedPayload) => void;
+  'global event started': (event: GlobalEventNotification) => void;
+  'acceleration warning': (warning: AccelerationNotification) => void;
 }
 
 export interface BookmakerBetPayload {
@@ -110,6 +130,9 @@ export interface ClientToServerEvents {
   'trade decline': (tradeId: string) => void;
   'pay debt': () => void;
   'declare bankruptcy': () => void;
+  // Global events & session reconnection.
+  'cyberattack contribute': (payload: CyberattackContributionPayload) => void;
+  'reconnect player': (payload: ReconnectPlayerPayload) => void;
 }
 
 // Inter-server events (unused here) + per-socket data placeholder.
@@ -117,4 +140,5 @@ export type InterServerEvents = Record<string, never>;
 
 export interface SocketData {
   roomId?: string;
+  playerId?: string;
 }

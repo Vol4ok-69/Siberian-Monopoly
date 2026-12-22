@@ -151,3 +151,42 @@ export const isPropertyTradable = (
   if (!group || group.length === 0) return true;
   return group.every((idx) => (state.boardState.ownedProps[idx]?.houses ?? 0) === 0);
 };
+
+// ---- Dynamic Acceleration / Deflation (Section 8.25) ----
+export interface AccelerationTierConfig {
+  tier: number;
+  minMinutes: number;
+  passStart: number;
+  exactStart: number;
+  rentTax: number;
+}
+
+export const ACCELERATION_TIERS: AccelerationTierConfig[] = [
+  { tier: 0, minMinutes: 0, passStart: 200, exactStart: 400, rentTax: 0 },
+  { tier: 1, minMinutes: 30, passStart: 200, exactStart: 200, rentTax: 0.15 },
+  { tier: 2, minMinutes: 40, passStart: 150, exactStart: 150, rentTax: 0.30 },
+  { tier: 3, minMinutes: 50, passStart: 75, exactStart: 75, rentTax: 0.50 },
+  { tier: 4, minMinutes: 60, passStart: 50, exactStart: 50, rentTax: 0.75 },
+  { tier: 5, minMinutes: 65, passStart: 0, exactStart: 0, rentTax: 0.85 },
+  { tier: 6, minMinutes: 70, passStart: 0, exactStart: 0, rentTax: 0.90 },
+  { tier: 7, minMinutes: 75, passStart: 0, exactStart: 0, rentTax: 0.925 },
+  { tier: 8, minMinutes: 80, passStart: 0, exactStart: 0, rentTax: 0.95 },
+];
+
+export const getAccelerationTier = (elapsedMs: number): AccelerationTierConfig => {
+  const minutes = Math.max(0, elapsedMs) / 60_000;
+  let current = ACCELERATION_TIERS[0];
+  for (const cfg of ACCELERATION_TIERS) {
+    if (minutes >= cfg.minMinutes) {
+      current = cfg;
+    }
+  }
+  return current;
+};
+
+// ---- Rare Traits & Global Events ----
+export const GLOBAL_EVENT_INTERVAL_ROUNDS = 10;
+export const CYBERATTACK_TARGET_AMOUNT = 300;
+export const BLACK_FRIDAY_DISCOUNT = 0.3;
+export const RARE_TRAIT_CHANCE_DEFAULT = 0.05;
+export const RARE_TRAIT_CHANCE_BREWERY = 0.15;

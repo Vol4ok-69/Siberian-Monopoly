@@ -289,7 +289,7 @@ describe('Task 2: 20 Regular Companies Rent Tables & Rest Fund Routing', () => {
 
     const totalBefore = state.players.visitor.accountBalance + state.players.owner.accountBalance + state.boardState.restFund;
 
-    resolveTile(state, 'visitor', 0);
+    resolveTile(state, 'visitor', 0, { disableRareTraits: true });
     // DNS base rent is 6
     expect(state.players.visitor.accountBalance).toBe(994);
     expect(state.players.owner.accountBalance).toBe(1006);
@@ -312,7 +312,7 @@ describe('Task 2: 20 Regular Companies Rent Tables & Rest Fund Routing', () => {
       + state.players.owner.accountBalance
       + state.boardState.restFund;
 
-    resolveTile(state, 'visitor', 0);
+    resolveTile(state, 'visitor', 0, { disableRareTraits: true });
 
     // Visitor pays $6 rent
     expect(state.players.visitor.accountBalance).toBe(994);
@@ -336,7 +336,7 @@ describe('Task 2: 20 Regular Companies Rent Tables & Rest Fund Routing', () => {
     own(state, 6, 'owner', { mortgaged: true });
 
     // Mortgaged
-    resolveTile(state, 'visitor', 0);
+    resolveTile(state, 'visitor', 0, { disableRareTraits: true });
     expect(state.players.visitor.accountBalance).toBe(1000);
     expect(state.players.owner.accountBalance).toBe(1000);
     expect(state.boardState.restFund).toBe(200);
@@ -350,7 +350,7 @@ describe('Task 2: 20 Regular Companies Rent Tables & Rest Fund Routing', () => {
 
     // Unowned
     delete state.boardState.ownedProps[6];
-    resolveTile(state, 'visitor', 0);
+    resolveTile(state, 'visitor', 0, { disableRareTraits: true });
     expect(state.players.visitor.accountBalance).toBe(1000);
     expect(state.boardState.restFund).toBe(200);
     expect(state.turnInfo.canBuyProp).toBe(true);

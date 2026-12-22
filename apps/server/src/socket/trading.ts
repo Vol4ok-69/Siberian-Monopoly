@@ -1,6 +1,6 @@
 import { tileState, roundMoney } from '@monopoly/shared';
 import { checkBalance, sendToLog, processLoanPayment, settleDebt } from '../game';
-import { getRoom } from '../rooms';
+import { getRoom, getSocketPlayerId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { syncTurnTimer } from './auction';
 
@@ -12,13 +12,14 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const { state } = room;
     const { tileID, price } = saleInfo;
     const tileName = tileState[tileID].streetName;
-    const sellerName = state.players[socket.id]?.name;
+    const playerId = getSocketPlayerId(socket);
+    const sellerName = state.players[playerId]?.name;
     // Only the tile's owner may list it, and the price must be positive.
     const owner = state.boardState.ownedProps[tileID];
-    if (!sellerName || !owner || owner.id !== socket.id) return;
+    if (!sellerName || !owner || owner.id !== playerId) return;
     if (!(price > 0)) return;
     state.boardState.openMarket[tileID] = {
-      seller: socket.id,
+      seller: playerId,
       price,
       sellerName,
       tileName,
@@ -33,10 +34,11 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const { state } = room;
     const tile = Number(item);
     if (!state.boardState.openMarket[tile]) return;
-    if (state.boardState.openMarket[tile].seller !== socket.id) return;
+    const playerId = getSocketPlayerId(socket);
+    if (state.boardState.openMarket[tile].seller !== playerId) return;
     const { tileName } = state.boardState.openMarket[tile];
     delete state.boardState.openMarket[tile];
-    const playerName = state.players[socket.id]?.name ?? 'A player';
+    const playerName = state.players[playerId]?.name ?? 'A player';
     sendToLog(state, `${playerName} removed ${tileName} from the open market.`);
     io.to(room.id).emit('update', state);
   });
@@ -47,24 +49,25 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     if (!room) return;
     const { state } = room;
     const tile = Number(item);
-    if (!state.boardState.openMarket[tile] || !state.players[socket.id]) return;
+    const playerId = getSocketPlayerId(socket);
+    if (!state.boardState.openMarket[tile] || !state.players[playerId]) return;
     const {
       seller, price, sellerName, tileName,
     } = state.boardState.openMarket[tile];
     // Can't buy your own listing, and you must be able to afford it.
-    if (seller === socket.id) return;
-    if (state.boardState.currentPlayer.id === socket.id && state.turnInfo.pendingLoanPayment) return;
-    if (state.turnInfo.pendingDebtResolution?.debtorId === socket.id) return;
-    if (state.players[socket.id].accountBalance < price) {
-      sendToLog(state, `${state.players[socket.id].name} can't afford ${tileName}.`);
+    if (seller === playerId) return;
+    if (state.boardState.currentPlayer.id === playerId && state.turnInfo.pendingLoanPayment) return;
+    if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) return;
+    if (state.players[playerId].accountBalance < price) {
+      sendToLog(state, `${state.players[playerId].name} can't afford ${tileName}.`);
       io.to(room.id).emit('update', state);
       return;
     }
-    const buyerName = state.players[socket.id].name;
+    const buyerName = state.players[playerId].name;
     if (state.players[seller]) state.players[seller].accountBalance = roundMoney(state.players[seller].accountBalance + price);
-    state.players[socket.id].accountBalance = roundMoney(state.players[socket.id].accountBalance - price);
-    state.boardState.ownedProps[tile].id = socket.id;
-    state.boardState.ownedProps[tile].color = state.players[socket.id].color;
+    state.players[playerId].accountBalance = roundMoney(state.players[playerId].accountBalance - price);
+    state.boardState.ownedProps[tile].id = playerId;
+    state.boardState.ownedProps[tile].color = state.players[playerId].color;
     delete state.boardState.openMarket[tile];
     sendToLog(state, `${buyerName} has bought ${tileName} from ${sellerName}`);
     if (state.turnInfo.pendingDebtResolution?.debtorId === seller) {
@@ -90,7 +93,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const { tileID } = item;
     // The buyer is always the socket making the offer — never trust a
     // client-supplied playerId, which could be spoofed to impersonate someone.
-    const buyerId = socket.id;
+    const buyerId = getSocketPlayerId(socket);
     if (state.boardState.currentPlayer.id === buyerId && state.turnInfo.pendingLoanPayment) return;
     if (state.turnInfo.pendingDebtResolution?.debtorId === buyerId) return;
     const buyerName = state.players[buyerId]?.name;
@@ -112,7 +115,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     } = offer;
     const ownerID = state.boardState.ownedProps[tileID]?.id;
     // Only the property's owner may decline an offer for it.
-    if (!ownerID || ownerID !== socket.id) return;
+    if (!ownerID || ownerID !== getSocketPlayerId(socket)) return;
     const ownerName = state.players[ownerID].name;
     io.to(playerId).emit('offer declined', { tileName, price, ownerName });
   });
@@ -127,7 +130,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     } = offer;
     const ownerID = state.boardState.ownedProps[tileID]?.id;
     // Only the property's owner may accept, and the buyer must still exist.
-    if (!ownerID || ownerID !== socket.id || !state.players[playerId]) return;
+    if (!ownerID || ownerID !== getSocketPlayerId(socket) || !state.players[playerId]) return;
     const ownerName = state.players[ownerID].name;
     const buyerName = state.players[playerId].name;
     // The buyer must still be able to afford the agreed price.

@@ -13,6 +13,13 @@ import { sendToLog } from './text';
 import { nextTurn } from './turn';
 import { createDebtResolution } from './debt';
 import {
+  addSkipTurnEffect,
+  addHrOfferEffect,
+  applyGamedevWipe,
+  rollRareTraitForTile,
+  type RareTraitRng,
+} from './rareTraits';
+import {
   streetRent,
   getRentRecipient,
   carRent,
@@ -29,13 +36,13 @@ export const checkOwned = (
   state: GameState,
   playerId: string,
   currentTile: number,
-  payRent: () => void,
+  payRent: () => boolean | void,
 ): void => {
   if (!Object.prototype.hasOwnProperty.call(state.boardState.ownedProps, currentTile)) {
     state.turnInfo.canBuyProp = true;
   } else if (state.boardState.ownedProps[currentTile].id !== playerId) {
-    payRent();
-    if (!state.turnInfo.pendingBookmakerBet && !state.turnInfo.pendingDebtResolution) {
+    const delegated = payRent();
+    if (!delegated && !state.turnInfo.pendingBookmakerBet && !state.turnInfo.pendingDebtResolution) {
       nextTurn(state);
     }
   } else {
@@ -97,7 +104,61 @@ export const applyCard = (state: GameState, playerId: string, card: GameCard): v
 // Resolve whatever tile a player has just landed on: pay rent, draw a card, go to
 // jail, pay tax, or offer to buy an unowned property. Advances the turn itself for
 // every outcome except an unowned buyable tile (which waits for buy / end turn).
-export const resolveTile = (state: GameState, playerId: string, diceResult: number): void => {
+export interface ResolveTileOptions {
+  rareTraitRng?: RareTraitRng;
+  fromRareTrait?: boolean;
+  disableRareTraits?: boolean;
+}
+
+const applyRentWithTax = (
+  state: GameState,
+  playerId: string,
+  ownerId: string,
+  rentDue: number,
+  tileName: string,
+  currentTile: number,
+): boolean => {
+  const player = state.players[playerId];
+  const owner = state.players[ownerId];
+  const recipient = getRentRecipient(state, ownerId);
+  if (player.accountBalance < rentDue) {
+    createDebtResolution(state, {
+      debtorId: playerId,
+      creditorType: recipient ? 'player' : (owner && owner.isJail ? 'restFund' : 'bank'),
+      creditorId: recipient ? ownerId : undefined,
+      amount: rentDue,
+      reason: 'rent',
+      tileIndex: currentTile,
+      resumeNextTurn: true,
+    });
+    return false;
+  }
+  player.accountBalance = roundMoney(player.accountBalance - rentDue);
+  if (recipient) {
+    const taxRate = state.boardState.currentRentTax ?? 0;
+    const netPayout = taxRate > 0 ? roundMoney(rentDue * (1 - taxRate)) : rentDue;
+    recipient.accountBalance = roundMoney(recipient.accountBalance + netPayout);
+    if (taxRate > 0) {
+      const burned = roundMoney(rentDue - netPayout);
+      sendToLog(state, `${player.name} paid rent $${rentDue} to ${recipient.name} for ${tileName} (received $${netPayout}, deflation tax $${burned} burned).`);
+    } else {
+      sendToLog(state, `${player.name} have paid rent $${rentDue} to ${recipient.name} for ${tileName}.`);
+    }
+  } else if (owner && owner.isJail) {
+    state.boardState.restFund = roundMoney(state.boardState.restFund + rentDue);
+    sendToLog(state, `${player.name} paid rent $${rentDue}, but ${owner.name} is in jail (rent transferred to Rest fund).`);
+  } else {
+    sendToLog(state, `${player.name} paid rent $${rentDue}.`);
+  }
+  return true;
+};
+
+export const resolveTile = (
+  state: GameState,
+  playerId: string,
+  diceResult: number,
+  options?: ResolveTileOptions,
+): void => {
   const player = state.players[playerId];
   if (!player) return;
   const { currentTile } = player;
@@ -110,38 +171,83 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
       checkOwned(state, playerId, currentTile, () => {
         const owned = state.boardState.ownedProps[currentTile];
         const currentTileOwner = owned.id;
-        const owner = state.players[currentTileOwner];
         if (owned.mortgaged) {
           sendToLog(state, `${playerName} landed on ${tile.streetName} (mortgaged) — no rent due.`);
           return;
         }
         const rentDue = streetRent(state, currentTile, playerId);
-        if (rentDue <= 0) {
-          sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
-          return;
+        const trait = (!options?.disableRareTraits && !options?.fromRareTrait)
+          ? rollRareTraitForTile(state, playerId, currentTile, options?.rareTraitRng)
+          : { triggered: false as const };
+
+        if (trait.triggered) {
+          if (trait.kind === 'social_shadow_ban') {
+            addSkipTurnEffect(state, playerId, 1, 'Теневой бан');
+            return;
+          }
+          if (trait.kind === 'grocery_expired') {
+            owned.sealedRounds = Math.max(owned.sealedRounds ?? 0, 1);
+            return;
+          }
+          if (trait.kind === 'brewery_teleport') {
+            player.currentTile = trait.targetTile;
+            resolveTile(state, playerId, diceResult, { ...options, fromRareTrait: true });
+            return true;
+          }
+          if (trait.kind === 'restaurant_food_poisoning') {
+            const halfRent = roundMoney(rentDue * 0.5);
+            if (halfRent > 0) applyRentWithTax(state, playerId, currentTileOwner, halfRent, tile.streetName, currentTile);
+            player.isJail = true;
+            player.jailRounds = 0;
+            player.currentTile = 10;
+            addSkipTurnEffect(state, playerId, 1, 'Пищевое отравление');
+            return;
+          }
+          if (trait.kind === 'it_hr_offer') {
+            addHrOfferEffect(state, playerId, currentTileOwner, currentTile, 3);
+          }
+          if (trait.kind === 'marketplace_lost_parcel') {
+            const ownerObj = state.players[currentTileOwner];
+            if (ownerObj) {
+              if (ownerObj.accountBalance >= 100) {
+                ownerObj.accountBalance = roundMoney(ownerObj.accountBalance - 100);
+                player.accountBalance = roundMoney(player.accountBalance + 100);
+              } else {
+                createDebtResolution(state, {
+                  debtorId: currentTileOwner,
+                  creditorType: 'player',
+                  creditorId: playerId,
+                  amount: 100,
+                  reason: 'rent',
+                  tileIndex: currentTile,
+                  resumeNextTurn: true,
+                });
+                return;
+              }
+            }
+          }
         }
-        const recipient = getRentRecipient(state, currentTileOwner);
-        if (player.accountBalance < rentDue) {
-          createDebtResolution(state, {
-            debtorId: playerId,
-            creditorType: recipient ? 'player' : (owner && owner.isJail ? 'restFund' : 'bank'),
-            creditorId: recipient ? currentTileOwner : undefined,
-            amount: rentDue,
-            reason: 'rent',
-            tileIndex: currentTile,
-            resumeNextTurn: true,
-          });
-          return;
-        }
-        player.accountBalance = roundMoney(player.accountBalance - rentDue);
-        if (recipient) {
-          recipient.accountBalance = roundMoney(recipient.accountBalance + rentDue);
-          sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name}`);
-        } else if (owner && owner.isJail) {
-          state.boardState.restFund = roundMoney(state.boardState.restFund + rentDue);
-          sendToLog(state, `${playerName} paid rent $${rentDue}, but ${owner.name} is in jail (rent transferred to Rest fund).`);
+
+        if (rentDue > 0) {
+          applyRentWithTax(state, playerId, currentTileOwner, rentDue, tile.streetName, currentTile);
         } else {
-          sendToLog(state, `${playerName} paid rent $${rentDue}.`);
+          sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
+        }
+
+        if (trait.triggered && trait.kind === 'electronics_fine' && !state.turnInfo.pendingDebtResolution) {
+          if (player.accountBalance >= 50) {
+            player.accountBalance = roundMoney(player.accountBalance - 50);
+            state.boardState.restFund = roundMoney(state.boardState.restFund + 50);
+          } else {
+            createDebtResolution(state, {
+              debtorId: playerId,
+              creditorType: 'restFund',
+              amount: 50,
+              reason: 'tax',
+              tileIndex: currentTile,
+              resumeNextTurn: true,
+            });
+          }
         }
       });
       break;
@@ -150,6 +256,10 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
         const owned = state.boardState.ownedProps[currentTile];
         if (owned.mortgaged) {
           sendToLog(state, `${playerName} landed on ${tile.streetName} (mortgaged) — no bet required.`);
+          return;
+        }
+        if ((owned.sealedRounds ?? 0) > 0) {
+          sendToLog(state, `${playerName} landed on ${tile.streetName} (sealed) — no bet required.`);
           return;
         }
         const betAmount = getBookmakerBet(state, currentTile);
@@ -164,77 +274,49 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
       checkOwned(state, playerId, currentTile, () => {
         const owned = state.boardState.ownedProps[currentTile];
         const currentTileOwner = owned.id;
-        const owner = state.players[currentTileOwner];
         if (owned.mortgaged) {
           sendToLog(state, `${playerName} landed on ${tile.streetName} (mortgaged) — no rent due.`);
           return;
+        }
+        const trait = (!options?.disableRareTraits && !options?.fromRareTrait)
+          ? rollRareTraitForTile(state, playerId, currentTile, options?.rareTraitRng)
+          : { triggered: false as const };
+        if (trait.triggered && trait.kind === 'car_zhiguli_start') {
+          player.currentTile = 0; // No Start bonus!
+          return;
+        }
+        if (trait.triggered && trait.kind === 'car_aurus_boost') {
+          player.currentTile = trait.targetTile;
+          resolveTile(state, playerId, diceResult, { ...options, fromRareTrait: true });
+          return true;
         }
         const rentDue = carRent(state, currentTile, playerId);
         if (rentDue <= 0) {
           sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
           return;
         }
-        const recipient = getRentRecipient(state, currentTileOwner);
-        if (player.accountBalance < rentDue) {
-          createDebtResolution(state, {
-            debtorId: playerId,
-            creditorType: recipient ? 'player' : (owner && owner.isJail ? 'restFund' : 'bank'),
-            creditorId: recipient ? currentTileOwner : undefined,
-            amount: rentDue,
-            reason: 'rent',
-            tileIndex: currentTile,
-            resumeNextTurn: true,
-          });
-          return;
-        }
-        player.accountBalance = roundMoney(player.accountBalance - rentDue);
-        if (recipient) {
-          recipient.accountBalance = roundMoney(recipient.accountBalance + rentDue);
-          sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name} for ${tile.streetName}.`);
-        } else if (owner && owner.isJail) {
-          state.boardState.restFund = roundMoney(state.boardState.restFund + rentDue);
-          sendToLog(state, `${playerName} paid rent $${rentDue}, but ${owner.name} is in jail (rent transferred to Rest fund).`);
-        } else {
-          sendToLog(state, `${playerName} paid rent $${rentDue}.`);
-        }
+        applyRentWithTax(state, playerId, currentTileOwner, rentDue, tile.streetName, currentTile);
       });
       break;
     case 'gamedev':
       checkOwned(state, playerId, currentTile, () => {
         const owned = state.boardState.ownedProps[currentTile];
         const currentTileOwner = owned.id;
-        const owner = state.players[currentTileOwner];
         if (owned.mortgaged) {
           sendToLog(state, `${playerName} landed on ${tile.streetName} (mortgaged) — no rent due.`);
           return;
         }
         const rentDue = gamedevRent(state, currentTile, diceResult, playerId);
-        if (rentDue <= 0) {
-          sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
-          return;
-        }
-        const recipient = getRentRecipient(state, currentTileOwner);
-        if (player.accountBalance < rentDue) {
-          createDebtResolution(state, {
-            debtorId: playerId,
-            creditorType: recipient ? 'player' : (owner && owner.isJail ? 'restFund' : 'bank'),
-            creditorId: recipient ? currentTileOwner : undefined,
-            amount: rentDue,
-            reason: 'rent',
-            tileIndex: currentTile,
-            resumeNextTurn: true,
-          });
-          return;
-        }
-        player.accountBalance = roundMoney(player.accountBalance - rentDue);
-        if (recipient) {
-          recipient.accountBalance = roundMoney(recipient.accountBalance + rentDue);
-          sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name} for ${tile.streetName}.`);
-        } else if (owner && owner.isJail) {
-          state.boardState.restFund = roundMoney(state.boardState.restFund + rentDue);
-          sendToLog(state, `${playerName} paid rent $${rentDue}, but ${owner.name} is in jail (rent transferred to Rest fund).`);
+        if (rentDue > 0) {
+          applyRentWithTax(state, playerId, currentTileOwner, rentDue, tile.streetName, currentTile);
         } else {
-          sendToLog(state, `${playerName} paid rent $${rentDue}.`);
+          sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
+        }
+        const trait = (!options?.disableRareTraits && !options?.fromRareTrait && !state.turnInfo.pendingDebtResolution)
+          ? rollRareTraitForTile(state, playerId, currentTile, options?.rareTraitRng)
+          : { triggered: false as const };
+        if (trait.triggered && trait.kind === 'gamedev_wipe') {
+          applyGamedevWipe(state, playerId);
         }
       });
       break;

@@ -6,7 +6,7 @@ import {
   processLoanPayment,
   settleDebt,
 } from '../game';
-import { getRoom } from '../rooms';
+import { getRoom, getSocketPlayerId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { syncTurnTimer } from './auction';
 
@@ -17,10 +17,11 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     if (!room) return;
     const { state } = room;
     if (!state.boardState.gameStarted || state.boardState.winner) return;
-    if (state.boardState.currentPlayer.id === socket.id && state.turnInfo.pendingLoanPayment) return;
-    if (state.turnInfo.pendingDebtResolution?.debtorId === socket.id) return;
+    const playerId = getSocketPlayerId(socket);
+    if (state.boardState.currentPlayer.id === playerId && state.turnInfo.pendingLoanPayment) return;
+    if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) return;
     if (typeof tileID !== 'number') return;
-    buildHouse(state, socket.id, tileID);
+    buildHouse(state, playerId, tileID);
     io.to(room.id).emit('update', state);
   });
 
@@ -31,14 +32,15 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     const { state } = room;
     if (!state.boardState.gameStarted || state.boardState.winner) return;
     if (typeof tileID !== 'number') return;
-    sellHouse(state, socket.id, tileID);
-    if (state.turnInfo.pendingDebtResolution?.debtorId === socket.id) {
-      settleDebt(state, socket.id, { silentOnInsufficient: true });
+    const playerId = getSocketPlayerId(socket);
+    sellHouse(state, playerId, tileID);
+    if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) {
+      settleDebt(state, playerId, { silentOnInsufficient: true });
       if (!state.turnInfo.pendingDebtResolution) {
         syncTurnTimer(io, room);
       }
-    } else if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === socket.id) {
-      processLoanPayment(state, socket.id, { silentOnInsufficient: true });
+    } else if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === playerId) {
+      processLoanPayment(state, playerId, { silentOnInsufficient: true });
       if (!state.turnInfo.pendingLoanPayment) {
         syncTurnTimer(io, room);
       }
@@ -53,14 +55,15 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     const { state } = room;
     if (!state.boardState.gameStarted || state.boardState.winner) return;
     if (typeof tileID !== 'number') return;
-    mortgageProperty(state, socket.id, tileID);
-    if (state.turnInfo.pendingDebtResolution?.debtorId === socket.id) {
-      settleDebt(state, socket.id, { silentOnInsufficient: true });
+    const playerId = getSocketPlayerId(socket);
+    mortgageProperty(state, playerId, tileID);
+    if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) {
+      settleDebt(state, playerId, { silentOnInsufficient: true });
       if (!state.turnInfo.pendingDebtResolution) {
         syncTurnTimer(io, room);
       }
-    } else if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === socket.id) {
-      processLoanPayment(state, socket.id, { silentOnInsufficient: true });
+    } else if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === playerId) {
+      processLoanPayment(state, playerId, { silentOnInsufficient: true });
       if (!state.turnInfo.pendingLoanPayment) {
         syncTurnTimer(io, room);
       }
@@ -74,10 +77,11 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     if (!room) return;
     const { state } = room;
     if (!state.boardState.gameStarted || state.boardState.winner) return;
-    if (state.boardState.currentPlayer.id === socket.id && state.turnInfo.pendingLoanPayment) return;
-    if (state.turnInfo.pendingDebtResolution?.debtorId === socket.id) return;
+    const playerId = getSocketPlayerId(socket);
+    if (state.boardState.currentPlayer.id === playerId && state.turnInfo.pendingLoanPayment) return;
+    if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) return;
     if (typeof tileID !== 'number') return;
-    unmortgageProperty(state, socket.id, tileID);
+    unmortgageProperty(state, playerId, tileID);
     io.to(room.id).emit('update', state);
   });
 }

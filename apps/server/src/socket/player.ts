@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { sanitizeName, sendToLog, clearPlayerTrades } from '../game';
 import {
   getOrCreateRoom,
   getRoom,
   deleteRoom,
   normalizeRoomId,
+  getSocketPlayerId,
 } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { endAuction } from './auction';
@@ -17,7 +19,9 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     const roomId = normalizeRoomId(rawRoomId);
     // `join` may return a promise; we don't need to await it before continuing.
     void socket.join(roomId);
+    void socket.join(id);
     socket.data.roomId = roomId;
+    socket.data.playerId = id;
     const room = getOrCreateRoom(roomId);
     const { state } = room;
 
@@ -32,17 +36,32 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       if (!room.hostId) {
         room.hostId = id;
       }
+      const color = room.colors.pop() ?? 'grey';
       state.players[id] = {
         name: newName,
         currentTile: 0,
-        color: room.colors.pop() ?? 'grey',
+        color,
         accountBalance: 1500,
         isJail: false,
         jailRounds: 0,
         getOutOfJailCards: 0,
         activeLoan: null,
+        connected: true,
+        temporaryEffects: [],
       };
-      sendToLog(state, `${newName} joined the game as ${state.players[id].color}`);
+      if (!room.sessions) room.sessions = new Map();
+      const sessionToken = randomUUID();
+      room.sessions.set(sessionToken, {
+        sessionToken,
+        playerId: id,
+        socketId: id,
+        roomId,
+        name: newName,
+        color,
+        connected: true,
+      });
+      socket.emit('session assigned', { sessionToken, playerId: id, roomId });
+      sendToLog(state, `${newName} joined the game as ${color}`);
       state.boardState.players = Object.keys(state.players);
     } else {
       sendToLog(state, `${newName}, game has already started, you are not able to join!`);
@@ -50,32 +69,79 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     io.to(roomId).emit('update', state);
   });
 
+  // Reconnect a player using their server-issued sessionToken.
+  socket.on('reconnect player', (payload) => {
+    if (!payload || typeof payload.sessionToken !== 'string' || typeof payload.roomId !== 'string') return;
+    const roomId = normalizeRoomId(payload.roomId);
+    const room = getRoom(roomId);
+    if (!room) return;
+    const session = room.sessions?.get(payload.sessionToken);
+    if (!session) return;
+    const player = room.state.players[session.playerId];
+    if (!player) return;
+
+    session.socketId = socket.id;
+    session.connected = true;
+    delete session.disconnectedAt;
+    socket.data.roomId = room.id;
+    socket.data.playerId = session.playerId;
+    void socket.join(room.id);
+    void socket.join(session.playerId);
+
+    player.connected = true;
+    sendToLog(room.state, `${player.name} reconnected to the game.`);
+    socket.emit('session assigned', {
+      sessionToken: session.sessionToken,
+      playerId: session.playerId,
+      roomId: room.id,
+    });
+    io.to(room.id).emit('update', room.state);
+  });
+
   // A player disconnects.
   socket.on('disconnect', () => {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    if (state.players[socket.id]) {
-      const playerName = state.players[socket.id].name;
-      room.colors.push(state.players[socket.id].color);
+    const playerId = getSocketPlayerId(socket);
+
+    // During an active game, preserve player slot and properties for session reconnect.
+    if (state.boardState.gameStarted && !state.boardState.winner && state.players[playerId]) {
+      state.players[playerId].connected = false;
+      if (room.sessions) {
+        for (const session of room.sessions.values()) {
+          if (session.playerId === playerId) {
+            session.connected = false;
+            session.disconnectedAt = Date.now();
+          }
+        }
+      }
+      sendToLog(state, `${state.players[playerId].name} disconnected (slot reserved for reconnect).`);
+      io.to(room.id).emit('update', state);
+      return;
+    }
+
+    if (state.players[playerId]) {
+      const playerName = state.players[playerId].name;
+      room.colors.push(state.players[playerId].color);
       sendToLog(state, `${playerName} left the game.`);
-      delete state.players[socket.id];
+      delete state.players[playerId];
       for (let i = 0; i < 40; i++) {
-        if (state.boardState.ownedProps[i] && state.boardState.ownedProps[i].id === socket.id) {
+        if (state.boardState.ownedProps[i] && state.boardState.ownedProps[i].id === playerId) {
           delete state.boardState.ownedProps[i];
         }
-        if (state.boardState.openMarket[i] && state.boardState.openMarket[i].seller === socket.id) {
+        if (state.boardState.openMarket[i] && state.boardState.openMarket[i].seller === playerId) {
           delete state.boardState.openMarket[i];
         }
       }
     }
-    if (state.boardState.finishedPlayers[socket.id]) {
-      room.colors.push(state.boardState.finishedPlayers[socket.id].color);
-      delete state.boardState.finishedPlayers[socket.id];
+    if (state.boardState.finishedPlayers[playerId]) {
+      room.colors.push(state.boardState.finishedPlayers[playerId].color);
+      delete state.boardState.finishedPlayers[playerId];
     }
     state.boardState.players = Object.keys(state.players);
-    clearPlayerTrades(state, socket.id);
-    if (room.hostId === socket.id) {
+    clearPlayerTrades(state, playerId);
+    if (room.hostId === playerId) {
       room.hostId = state.boardState.players[0];
     }
 
@@ -83,6 +149,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     if (state.boardState.players.length === 0) {
       if (room.turnTimer) clearInterval(room.turnTimer);
       if (room.auctionTimer) clearInterval(room.auctionTimer);
+      if (room.accelerationTimer) clearInterval(room.accelerationTimer);
       clearAllTradeTimers(room);
       deleteRoom(room.id);
       return;
@@ -91,9 +158,9 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     // Remove the departed player from any running auction; end it if it collapses.
     const { auction } = state.boardState;
     if (auction) {
-      auction.active = auction.active.filter((activeId) => activeId !== socket.id);
-      auction.passed = auction.passed.filter((passedId) => passedId !== socket.id);
-      if (auction.highestBidder === socket.id) {
+      auction.active = auction.active.filter((activeId) => activeId !== playerId);
+      auction.passed = auction.passed.filter((passedId) => passedId !== playerId);
+      if (auction.highestBidder === playerId) {
         // The leader left: drop their bid and re-open the floor.
         auction.highestBidder = null;
         auction.highestBidderName = null;

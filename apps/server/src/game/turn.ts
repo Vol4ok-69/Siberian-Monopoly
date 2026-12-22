@@ -1,6 +1,7 @@
 import type { GameState } from '@monopoly/shared';
 import { sendToLog } from './text';
 import { processLoanPayment } from './credit';
+import { onRoundCompleted } from './globalEvents';
 
 // Remove any player whose balance dropped below 0, releasing their properties
 // and market listings. When `advanceTurn` is true, hand the turn on afterwards.
@@ -57,26 +58,67 @@ export const checkWinner = (state: GameState): void => {
   }
 };
 
-// Advance the turn to the next player (wrapping around).
+// Advance the turn to the next player (wrapping around), tracking full rounds and skip_turn effects.
 export const nextTurn = (state: GameState): void => {
   // Remove any bankrupt players first.
   checkBalance(state);
 
   const numberOfPlayers = state.boardState.players.length;
-  const currentPlayerIndex = state.boardState.players.indexOf(state.boardState.currentPlayer.id);
-  if (currentPlayerIndex + 1 < numberOfPlayers) {
-    state.boardState.currentPlayer.id = state.boardState.players[currentPlayerIndex + 1];
-  } else {
-    const firstPlayer = state.boardState.players[0];
-    state.boardState.currentPlayer.id = firstPlayer;
-  }
-  // A fresh turn always starts before the player has rolled.
-  state.boardState.currentPlayer.hasMoved = false;
-  state.turnInfo = {};
-  state.activeTrades = {};
+  if (numberOfPlayers === 0) return;
 
-  const newCurrentId = state.boardState.currentPlayer.id;
-  if (!state.boardState.winner && newCurrentId) {
-    processLoanPayment(state, newCurrentId);
+  let attempts = 0;
+  let pendingGlobalEventNotification: GameState['turnInfo']['lastGlobalEventNotification'];
+  while (attempts <= numberOfPlayers) {
+    attempts += 1;
+    const currentPlayerIndex = state.boardState.players.indexOf(state.boardState.currentPlayer.id);
+    let wrappedRound = false;
+    if (currentPlayerIndex >= 0 && currentPlayerIndex + 1 < numberOfPlayers) {
+      state.boardState.currentPlayer.id = state.boardState.players[currentPlayerIndex + 1];
+    } else {
+      if (currentPlayerIndex >= 0) {
+        wrappedRound = true;
+      }
+      state.boardState.currentPlayer.id = state.boardState.players[0];
+    }
+
+    if (wrappedRound) {
+      state.boardState.roundCount = (state.boardState.roundCount ?? 0) + 1;
+      const notif = onRoundCompleted(state);
+      if (notif) pendingGlobalEventNotification = notif;
+    }
+
+    // A fresh turn always starts before the player has rolled.
+    state.boardState.currentPlayer.hasMoved = false;
+    state.turnInfo = {};
+    state.activeTrades = {};
+
+    const newCurrentId = state.boardState.currentPlayer.id;
+    const newPlayer = state.players[newCurrentId];
+    if (!newPlayer || state.boardState.winner) break;
+
+    // Check skip_turn temporary effect (shadow ban / food poisoning).
+    // A skipped turn STILL counts toward closing the full round!
+    const skipIdx = newPlayer.temporaryEffects?.findIndex(
+      (eff) => eff.type === 'skip_turn' && eff.remainingTurns > 0,
+    ) ?? -1;
+    if (skipIdx >= 0 && newPlayer.temporaryEffects) {
+      const eff = newPlayer.temporaryEffects[skipIdx];
+      if (eff.type === 'skip_turn') {
+        eff.remainingTurns -= 1;
+        sendToLog(state, `${newPlayer.name} пропускает ход (${eff.reason}).`);
+        if (eff.remainingTurns <= 0) {
+          newPlayer.temporaryEffects.splice(skipIdx, 1);
+        }
+        continue;
+      }
+    }
+
+    if (newCurrentId) {
+      processLoanPayment(state, newCurrentId);
+    }
+    break;
+  }
+  if (pendingGlobalEventNotification) {
+    state.turnInfo.lastGlobalEventNotification = pendingGlobalEventNotification;
   }
 };

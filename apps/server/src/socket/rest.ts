@@ -1,5 +1,5 @@
 import { resolveRestAction } from '../game';
-import { getRoom } from '../rooms';
+import { getRoom, getSocketPlayerId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { syncTurnTimer } from './auction';
 
@@ -9,7 +9,7 @@ export function registerRestHandlers(io: AppServer, socket: AppSocket): void {
     if (!room) return;
     if (!payload || typeof payload !== 'object' || !('action' in payload)) return;
 
-    const result = resolveRestAction(room.state, socket.id, payload);
+    const result = resolveRestAction(room.state, getSocketPlayerId(socket), payload);
     if (!result.success) return;
 
     syncTurnTimer(io, room);

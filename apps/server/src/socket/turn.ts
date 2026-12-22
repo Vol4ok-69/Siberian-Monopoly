@@ -8,9 +8,9 @@ import {
   buyProperty,
   resolveBookmakerBet,
 } from '../game';
-import { getRoom } from '../rooms';
+import { getRoom, getSocketPlayerId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
-import { startTurnTimer, syncTurnTimer } from './auction';
+import { startTurnTimer, syncTurnTimer, startAccelerationTimer } from './auction';
 import type { TurnTimerSetting } from '@monopoly/shared';
 
 export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
@@ -18,7 +18,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
   socket.on('set turn timer', (duration: TurnTimerSetting) => {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
-    if (room.hostId !== socket.id) return;
+    if (room.hostId !== getSocketPlayerId(socket)) return;
     if (![0, 30, 60, 90, 120].includes(duration)) return;
     room.turnDuration = duration;
     room.state.boardState.turnDuration = duration;
@@ -32,7 +32,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
   socket.on('start game', (payload?: string | { turnDuration?: TurnTimerSetting }) => {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
-    if (room.hostId !== socket.id) return;
+    if (room.hostId !== getSocketPlayerId(socket)) return;
     const { state } = room;
 
     if (payload && typeof payload === 'object' && typeof payload.turnDuration === 'number') {
@@ -61,9 +61,14 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     }
 
     state.boardState.gameStarted = true;
+    state.boardState.gameStartTime = Date.now();
+    state.boardState.accelerationTier = 0;
+    state.boardState.currentRentTax = 0;
+    state.boardState.roundCount = 0;
     sendToLog(state, 'The Game has started!!! Good luck players!');
     nextTurn(state);
     startTurnTimer(io, room);
+    startAccelerationTimer(io, room);
     io.to(room.id).emit('update', state);
   });
 
@@ -73,7 +78,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    const { id } = socket;
+    const id = getSocketPlayerId(socket);
     const player = state.players[id];
     // Authority guards: game running, sender's turn, not already rolled, not blocked on pending action.
     if (!player) return;
@@ -110,14 +115,15 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    const player = state.players[socket.id];
+    const playerId = getSocketPlayerId(socket);
+    const player = state.players[playerId];
     if (!player) return;
-    if (state.boardState.currentPlayer.id !== socket.id) return;
+    if (state.boardState.currentPlayer.id !== playerId) return;
     if (state.turnInfo.pendingBookmakerBet) return;
     if (state.turnInfo.pendingRestAction) return;
     if (state.turnInfo.pendingLoanPayment) return;
     if (state.turnInfo.pendingDebtResolution) return;
-    const result = buyProperty(state, socket.id);
+    const result = buyProperty(state, playerId);
     if (!result.success) {
       io.to(room.id).emit('update', state);
       return;
@@ -131,7 +137,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    const { id } = socket;
+    const id = getSocketPlayerId(socket);
     if (!state.boardState.gameStarted || state.boardState.winner) return;
     if (state.boardState.currentPlayer.id !== id) return;
     if (!state.turnInfo.pendingBookmakerBet) return;

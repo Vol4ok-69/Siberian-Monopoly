@@ -9,6 +9,7 @@ import { registerAuctionHandlers } from './auction';
 import { registerRestHandlers } from './rest';
 import { registerCreditHandlers } from './credit';
 import { registerTradeAndDebtHandlers } from './trade';
+import { registerGlobalEventHandlers } from './globalEvents';
 
 // Wire every per-connection handler group. Each `register*` attaches its own
 // `socket.on(...)` listeners; grouping them by domain keeps this file a simple
@@ -25,5 +26,6 @@ export function registerSocketHandlers(io: AppServer): void {
     registerRestHandlers(io, socket);
     registerCreditHandlers(io, socket);
     registerTradeAndDebtHandlers(io, socket);
+    registerGlobalEventHandlers(io, socket);
   });
 }
