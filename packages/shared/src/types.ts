@@ -54,16 +54,27 @@ export interface Tile {
 // A Chance / Community Chest card. Every field except `message` is an optional
 // effect; the server applies whichever ones are present (see `applyCard`).
 export interface GameCard {
+  // Optional short title for the card.
+  title?: string;
   // Text shown in the game log when the card is drawn.
   message: string;
   // Collect this amount from the bank.
   reward?: number;
   // Pay this amount to the bank.
   penalty?: number;
-  // Move to an absolute tile index (money is handled explicitly via reward).
+  // Pay this amount to the Rest fund (restFund); opens DEBT_RESOLUTION on shortfall.
+  penaltyToRestFund?: number;
+  // Capital repair cost per house (1..4) and per hotel (houses === 5), paid to restFund.
+  repairPerHouse?: number;
+  repairPerHotel?: number;
+  // Move to an absolute tile index.
   moveToTile?: number;
   // Move relative to the current tile (negative = backwards); wraps the board.
   moveBy?: number;
+  // Grant current passStart bonus only when passing through tile 0 (or landing on tile 0 via moveToTile).
+  passStartIfWrapped?: boolean;
+  // Resolve the landing tile fully after moving (buy / rent / rare trait / Rest).
+  resolveLandingTile?: boolean;
   // Send the player straight to jail (no "pass GO" bonus).
   goToJail?: boolean;
   // Collect this amount from every other player.

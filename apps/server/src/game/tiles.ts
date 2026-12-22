@@ -12,6 +12,7 @@ import {
 import { sendToLog } from './text';
 import { nextTurn } from './turn';
 import { createDebtResolution } from './debt';
+import { applyStartBonus } from './acceleration';
 import {
   addSkipTurnEffect,
   addHrOfferEffect,
@@ -55,14 +56,76 @@ export const checkOwned = (
   }
 };
 
+export interface ResolveTileOptions {
+  rareTraitRng?: RareTraitRng;
+  fromRareTrait?: boolean;
+  disableRareTraits?: boolean;
+  fromChanceCard?: boolean;
+}
+
 // Apply the effects of a drawn Chance / Community Chest card to a player, then
-// log the card's message. Turn advancement is handled by the caller.
-export const applyCard = (state: GameState, playerId: string, card: GameCard): void => {
+// log the card's message. Returns `{ delegatedTurn: true }` when turn progression
+// is already handled by `resolveTile` or `pendingDebtResolution`.
+export const applyCard = (
+  state: GameState,
+  playerId: string,
+  card: GameCard,
+  options?: ResolveTileOptions,
+): { delegatedTurn: boolean } => {
   const player = state.players[playerId];
-  if (!player) return;
+  if (!player) return { delegatedTurn: false };
+
+  sendToLog(state, `${player.name}: ${card.message}`);
 
   if (card.reward) player.accountBalance = roundMoney(player.accountBalance + card.reward);
   if (card.penalty) player.accountBalance = roundMoney(player.accountBalance - card.penalty);
+
+  if (typeof card.penaltyToRestFund === 'number' && card.penaltyToRestFund > 0) {
+    const fine = roundMoney(card.penaltyToRestFund);
+    if (player.accountBalance >= fine) {
+      player.accountBalance = roundMoney(player.accountBalance - fine);
+      state.boardState.restFund = roundMoney(state.boardState.restFund + fine);
+    } else {
+      createDebtResolution(state, {
+        debtorId: playerId,
+        creditorType: 'restFund',
+        amount: fine,
+        reason: 'tax',
+        tileIndex: player.currentTile,
+        resumeNextTurn: true,
+      });
+      return { delegatedTurn: true };
+    }
+  }
+
+  if (typeof card.repairPerHouse === 'number' || typeof card.repairPerHotel === 'number') {
+    const perHouse = card.repairPerHouse ?? 0;
+    const perHotel = card.repairPerHotel ?? 0;
+    let total = 0;
+    for (const owned of Object.values(state.boardState.ownedProps)) {
+      if (!owned || owned.id !== playerId) continue;
+      if (owned.houses === 5) total += perHotel;
+      else if (owned.houses > 0) total += owned.houses * perHouse;
+    }
+    if (total > 0) {
+      const repair = roundMoney(total);
+      if (player.accountBalance >= repair) {
+        player.accountBalance = roundMoney(player.accountBalance - repair);
+        state.boardState.restFund = roundMoney(state.boardState.restFund + repair);
+        sendToLog(state, `${player.name} оплатил капремонт $${repair} в фонд «Отдых».`);
+      } else {
+        createDebtResolution(state, {
+          debtorId: playerId,
+          creditorType: 'restFund',
+          amount: repair,
+          reason: 'tax',
+          tileIndex: player.currentTile,
+          resumeNextTurn: true,
+        });
+        return { delegatedTurn: true };
+      }
+    }
+  }
 
   if (typeof card.collectFromEachPlayer === 'number') {
     const amount = card.collectFromEachPlayer;
@@ -86,29 +149,45 @@ export const applyCard = (state: GameState, playerId: string, card: GameCard): v
     player.getOutOfJailCards += 1;
   }
 
+  const fromTile = player.currentTile;
+  let moved = false;
+
   if (card.goToJail) {
     player.currentTile = 10;
     player.isJail = true;
     player.jailRounds = 0;
   } else if (typeof card.moveToTile === 'number') {
-    // Money for advance cards is handled explicitly via `reward`, so no
-    // automatic "pass GO" bonus is added here.
+    if (card.passStartIfWrapped && (card.moveToTile === 0 || card.moveToTile < fromTile)) {
+      const bonus = applyStartBonus(state, playerId, false);
+      if (bonus > 0) {
+        sendToLog(state, `${player.name} прошёл через «Старт» и получил $${bonus}.`);
+      }
+    }
     player.currentTile = card.moveToTile;
+    moved = true;
   } else if (typeof card.moveBy === 'number') {
-    player.currentTile = ((player.currentTile + card.moveBy) % 40 + 40) % 40;
+    if (card.passStartIfWrapped && card.moveBy > 0 && fromTile + card.moveBy >= 40) {
+      const bonus = applyStartBonus(state, playerId, false);
+      if (bonus > 0) {
+        sendToLog(state, `${player.name} прошёл через «Старт» и получил $${bonus}.`);
+      }
+    }
+    player.currentTile = ((fromTile + card.moveBy) % 40 + 40) % 40;
+    moved = true;
   }
 
-  sendToLog(state, `${player.name}: ${card.message}`);
+  if (moved && card.resolveLandingTile && !state.turnInfo.pendingDebtResolution) {
+    const currentDiceSum = (state.boardState.diceValue.dice1 ?? 0) + (state.boardState.diceValue.dice2 ?? 0);
+    resolveTile(state, playerId, currentDiceSum, { ...options, fromChanceCard: true });
+    return { delegatedTurn: true };
+  }
+
+  return { delegatedTurn: Boolean(state.turnInfo.pendingDebtResolution) };
 };
 
 // Resolve whatever tile a player has just landed on: pay rent, draw a card, go to
 // jail, pay tax, or offer to buy an unowned property. Advances the turn itself for
 // every outcome except an unowned buyable tile (which waits for buy / end turn).
-export interface ResolveTileOptions {
-  rareTraitRng?: RareTraitRng;
-  fromRareTrait?: boolean;
-  disableRareTraits?: boolean;
-}
 
 const applyRentWithTax = (
   state: GameState,
@@ -416,10 +495,16 @@ export const resolveTile = (
       break;
     case 'chance':
     case 'chest': {
+      if (options?.fromChanceCard) {
+        nextTurn(state);
+        break;
+      }
       const deck = tile.tileType === 'chance' ? chanceCards : chestCards;
       const card = deck[Math.floor(Math.random() * deck.length)];
-      applyCard(state, playerId, card);
-      nextTurn(state);
+      const { delegatedTurn } = applyCard(state, playerId, card, options);
+      if (!delegatedTurn) {
+        nextTurn(state);
+      }
       break;
     }
     default:

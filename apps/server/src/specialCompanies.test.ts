@@ -598,7 +598,7 @@ describe('Stage 3: Gaming Industry (Игровая индустрия)', () => {
     state.boardState.currentPlayer.id = 'visitor';
     own(state, 12, 'owner');
 
-    resolveTile(state, 'visitor', 6);
+    resolveTile(state, 'visitor', 6, { disableRareTraits: true });
 
     expect(state.players.visitor.accountBalance).toBe(940);
     expect(state.players.owner.accountBalance).toBe(1000);
