@@ -146,7 +146,26 @@ function Tile({ id, position, tile: propsTile }: TileProps) {
                   alt={tile.streetName}
                   loading="lazy"
                 />
-              ) : null}
+              ) : (
+                (() => {
+                  const iconMap: Record<string, string> = {
+                    start: '/icons/go.gif',
+                    chance: '/icons/chance.png',
+                    tax: '/icons/tax.png',
+                    jail: '/icons/jail.png',
+                    gojail: '/icons/gotojail.gif',
+                  };
+                  const src = iconMap[tile.tileType];
+                  return src ? (
+                    <img
+                      className="tile__logo"
+                      src={src}
+                      alt={tile.streetName}
+                      loading="lazy"
+                    />
+                  ) : null;
+                })()
+              )}
               <PlayerTokens tileId={id} />
               {tile.taxAmount ? (
                 <p className="tile__special--price">{`$${tile.taxAmount}`}</p>

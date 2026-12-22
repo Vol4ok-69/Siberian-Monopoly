@@ -10,7 +10,7 @@
      Lower this number for a squarer board, raise it to allow more stretch. */
   height: 100vh;
   width: min(100vw, 180vh);
-  background: rgb(191, 234, 163);
+  background: radial-gradient(circle at 50% 0%, #2f4f4f 0%, #1c2b2b 60%, #101a1a 100%);
   border: 2px solid black;
 }
 
@@ -24,6 +24,7 @@
   position: relative;
   overflow: hidden;
   box-sizing: border-box;
+  background: #ffffff;
 }
 
 /* Ownership marker: a thin ring in the owner's colour plus a soft inner glow
@@ -46,10 +47,6 @@
 
 .tile0 {
   grid-area: 11 / 11 / 12 / 12;
-  background-image: url('/icons/go.gif');
-  background-position: center -0.6vmin;
-  background-repeat: no-repeat;
-  background-size: 9vmin;
 }
 
 .tile1 {
@@ -59,10 +56,6 @@
 
 .tile2 {
   grid-area: 11 / 9 / 12 / 10;
-  background-image: url('/icons/chance.png');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 3.5vmin;
 }
 
 .tile3 {
@@ -71,10 +64,6 @@
 
 .tile4 {
   grid-area: 11 / 7 / 12 / 8;
-  background-image: url('/icons/tax.png');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 4vmin;
 }
 
 .tile5 {
@@ -87,10 +76,6 @@
 
 .tile7 {
   grid-area: 11 / 4 / 12 / 5;
-  background-image: url('/icons/chance.png');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 3.5vmin;
 }
 
 .tile8 {
@@ -103,10 +88,6 @@
 
 .tile10 {
   grid-area: 11 / 1 / 12 / 2;
-  background-image: url('/icons/jail.png');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 5.25vmin;
 }
 
 .tile11 {
@@ -135,10 +116,6 @@
 
 .tile17 {
   grid-area: 4 / 1 / 5 / 2;
-  background-image: url('/icons/chance.png');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 3.5vmin;
 }
 
 .tile18 {
@@ -159,10 +136,6 @@
 
 .tile22 {
   grid-area: 1 / 3 / 2 / 4;
-  background-image: url('/icons/chance.png');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 3.5vmin;
 }
 
 .tile23 {
@@ -195,10 +168,6 @@
 
 .tile30 {
   grid-area: 1 / 11 / 2 / 12;
-  background-image: url('/icons/gotojail.gif');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 7vmin;
 }
 
 .tile31 {
@@ -211,10 +180,6 @@
 
 .tile33 {
   grid-area: 4 / 11 / 5 / 12;
-  background-image: url('/icons/chance.png');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 3.5vmin;
 }
 
 .tile34 {
@@ -227,10 +192,6 @@
 
 .tile36 {
   grid-area: 7 / 11 / 8 / 12;
-  background-image: url('/icons/tax.png');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 4vmin;
 }
 
 .tile37 {
@@ -239,10 +200,6 @@
 
 .tile38 {
   grid-area: 9 / 11 / 10 / 12;
-  background-image: url('/icons/chance.png');
-  background-position: center 2.5vmin;
-  background-repeat: no-repeat;
-  background-size: 3.5vmin;
 }
 
 .tile39 {
@@ -254,8 +211,8 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-areas:
-  "dice log"
-  "dashboard dashboard";
+    "dice log"
+    "dashboard dashboard";
   width: 92%;
   position: relative;
   margin: 5vmin;
@@ -351,13 +308,72 @@
 }
 
 .tile__logo {
-  max-width: 78%;
-  max-height: 2.7vmin;
+  width: 78%;
+  height: 3.6vmin;
   object-fit: contain;
+  object-position: center;
+  flex-shrink: 0;
   margin: 0.1vmin auto;
   display: block;
   pointer-events: none;
 }
+
+/* Corner tiles use a larger icon box than regular side tiles. */
+.tile0 .tile__logo,
+.tile10 .tile__logo,
+.tile20 .tile__logo,
+.tile30 .tile__logo {
+  width: 82%;
+  height: 6vmin;
+}
+
+/* Per-tile logo scale overrides for manual fine-tuning. */
+/* Шанс (общая) */
+.tile2 .tile__logo,
+.tile7 .tile__logo,
+.tile17 .tile__logo,
+.tile22 .tile__logo,
+.tile33 .tile__logo,
+.tile38 .tile__logo {
+  margin: auto;
+  transform-origin: center center;
+  transform: scale(1.5);
+}
+
+.tile0 .tile__logo { transform: scale(1); }     /* Старт (GO) */
+.tile1 .tile__logo { transform: scale(1.4); }   /* fonbet */
+.tile3 .tile__logo { transform: scale(1.3); }   /* 1xbet */
+.tile4 .tile__logo { transform: scale(1.4); }     /* Подоходный налог */
+.tile5 .tile__logo { transform: scale(1.1); }     /* Lada */
+.tile6 .tile__logo { transform: scale(1.15); }     /* DNS */
+.tile8 .tile__logo { transform: scale(1.1); }     /* М.Видео */
+.tile9 .tile__logo { transform: scale(1.1); }     /* re:store */
+.tile10 .tile__logo { transform: scale(1); }    /* Тюрьма / Экскурсия */
+.tile11 .tile__logo { transform: scale(1); }    /* Макс */
+.tile12 .tile__logo { transform: scale(1.6); }  /* Escape from Tarkov */
+.tile13 .tile__logo { transform: scale(1.2); }    /* Вконтакте */
+.tile14 .tile__logo { transform: scale(1.4); }    /* Telegram */
+.tile15 .tile__logo { transform: scale(1.4); }    /* Камаз */
+.tile16 .tile__logo { transform: scale(2.3); }  /* Старый мельник */
+.tile18 .tile__logo { transform: scale(1.4); }    /* Балтика */
+.tile19 .tile__logo { transform: scale(1.4); }    /* Essa */
+.tile20 .tile__logo { transform: scale(1.4); }    /* Отдых (угол) */
+.tile21 .tile__logo { transform: scale(1.2); }    /* Яндекс маркет */
+.tile23 .tile__logo { transform: scale(1.2); }    /* Wildberries */
+.tile24 .tile__logo { transform: scale(1); }    /* Ozon */
+.tile25 .tile__logo { transform: scale(1.45); } /* Жигули */
+.tile26 .tile__logo { transform: scale(1.4); }    /* Хот-дог мастер */
+.tile27 .tile__logo { transform: scale(1.2); }    /* Дядя денер */
+.tile28 .tile__logo { transform: scale(1.3); }    /* Мир танков */
+.tile29 .tile__logo { transform: scale(1.3); }    /* ШашлыкоFF */
+.tile30 .tile__logo { transform: scale(1); }    /* Отправка в тюрьму */
+.tile31 .tile__logo { transform: scale(1.3); }    /* Ярче */
+.tile32 .tile__logo { transform: scale(1.2); }    /* Пятерочка */
+.tile34 .tile__logo { transform: scale(1.05); }    /* Магнит */
+.tile35 .tile__logo { transform: scale(1.55); } /* Aurus */
+.tile36 .tile__logo { transform: scale(1.4); }    /* Налог на роскошь */
+.tile37 .tile__logo { transform: scale(2.0); }  /* Сто кодов */
+.tile39 .tile__logo { transform: scale(1); }    /* Яндекс */
 
 .tile__street-name {
   margin: 0.2vmin 0;

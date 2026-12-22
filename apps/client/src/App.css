@@ -6,5 +6,5 @@
   text-align: center;
   width: 100vw;
   height: 100vh;
-  background-color: lightblue;
+  background: radial-gradient(circle at 50% 0%, #2f4f4f 0%, #1c2b2b 60%, #101a1a 100%);
 }

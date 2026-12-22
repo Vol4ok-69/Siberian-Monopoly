@@ -21,33 +21,33 @@ export default function JoinForm({ onJoin }: JoinFormProps) {
     <section className="join">
       <form className="join__card" onSubmit={handleSubmit}>
         <h1 className="join__title">Monopoly</h1>
-        <p className="join__subtitle">Join a room to play. Share the room code with friends to play together.</p>
+        <p className="join__subtitle">Войдите в комнату, чтобы начать игру. Поделитесь кодом комнаты с друзьями, чтобы играть вместе.</p>
 
-        <label className="join__label" htmlFor="join-name">Your name</label>
+        <label className="join__label" htmlFor="join-name">Ваше имя</label>
         <input
           id="join-name"
           className="join__input"
           type="text"
           value={name}
           maxLength={20}
-          placeholder="e.g. Marcin"
+          placeholder="например, Тимоха"
           onChange={e => setName(e.target.value)}
           autoFocus
         />
 
-        <label className="join__label" htmlFor="join-room">Room code</label>
+        <label className="join__label" htmlFor="join-room">Код комнаты</label>
         <input
           id="join-room"
           className="join__input"
           type="text"
           value={roomId}
           maxLength={20}
-          placeholder="e.g. GAME-1234 (blank joins LOBBY)"
+          placeholder="например, 1234 (пусто - вход в LOBBY)"
           onChange={e => setRoomId(e.target.value)}
         />
 
         <button className="join__button" type="submit" disabled={!name.trim()}>
-          Join game
+          Войти в игру
         </button>
       </form>
     </section>
