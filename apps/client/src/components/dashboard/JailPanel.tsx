@@ -13,18 +13,22 @@ export default function JailPanel() {
     return null;
   }
 
+  const bailBlocked = myPlayer.accountBalance < 50
+    || Boolean(state.turnInfo.pendingLoanPayment)
+    || Boolean(state.turnInfo.pendingDebtResolution);
+
   return (
     <section className="jail-panel">
-      <h3 className="jail-panel__title">You're in jail!</h3>
-      <p className="jail-panel__hint">Roll a double to escape, or:</p>
+      <h3 className="jail-panel__title">Вы в тюрьме</h3>
+      <p className="jail-panel__hint">Выбросьте дубль или выберите действие:</p>
       <div className="jail-panel__actions">
         <button
           className="button__purchase--yes"
           type="button"
-          disabled={myPlayer.accountBalance < 50}
+          disabled={bailBlocked}
           onClick={() => socketFunctions.payBail()}
         >
-          Pay $50 bail
+          Заплатить залог $50
         </button>
         {myPlayer.getOutOfJailCards > 0
           ? (
@@ -33,7 +37,7 @@ export default function JailPanel() {
               type="button"
               onClick={() => socketFunctions.useJailCard()}
             >
-              {`Use jail card (${myPlayer.getOutOfJailCards})`}
+              {`Использовать карту выхода (${myPlayer.getOutOfJailCards})`}
             </button>
           )
           : null}

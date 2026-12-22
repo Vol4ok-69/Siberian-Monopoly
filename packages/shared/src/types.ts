@@ -225,6 +225,18 @@ export interface DebtResolutionInfo {
   resumeNextTurn: boolean;
 }
 
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderColor: string;
+  text: string;
+  timestamp: string;
+  isWhisper?: boolean;
+  recipientId?: string;
+  recipientName?: string;
+}
+
 export interface TurnInfo {
   canBuyProp?: boolean;
   // A mandatory bet must be placed at a bookmaker before the turn can advance.
@@ -245,6 +257,9 @@ export interface TurnInfo {
   pendingDebtResolution?: DebtResolutionInfo;
   // Transient notification emitted to room clients once when a global event starts.
   lastGlobalEventNotification?: GlobalEventNotification;
+  // Doubles mechanic (section 8.10): 1st/2nd double grants another roll; 3rd sends to jail.
+  consecutiveDoubles?: number;
+  pendingDoubleRoll?: boolean;
 }
 
 // A live auction for a property the current player declined to buy. Any active
@@ -291,6 +306,9 @@ export interface BoardState {
   currentRentTax?: number;
   roundCount?: number;
   activeGlobalEvent?: ActiveGlobalEvent | null;
+  // Stage 5: Separated public chat (whispers are NEVER stored here) and current lobby host.
+  chatMessages?: ChatMessage[];
+  hostId?: string;
 }
 
 export type TurnTimerSetting = 0 | 30 | 60 | 90 | 120;

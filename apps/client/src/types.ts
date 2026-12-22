@@ -9,6 +9,8 @@ import type {
   RestActionPayload,
   CreateTradeOfferPayload,
   CounterTradeOfferPayload,
+  SendWhisperPayload,
+  TurnTimerSetting,
   ClientToServerEvents,
   ServerToClientEvents,
 } from '@monopoly/shared';
@@ -21,6 +23,8 @@ export interface SocketFunctions {
   rollDice: () => void;
   buyProperty: () => void;
   sendChat: (message: string) => void;
+  sendWhisper: (payload: SendWhisperPayload) => void;
+  setTurnTimer: (duration: TurnTimerSetting) => void;
   putOpenMarket: (saleInfo: SaleInfo) => void;
   makeOffer: (offerInfo: OfferInfo) => void;
   acceptOffer: (offer: Offer) => void;

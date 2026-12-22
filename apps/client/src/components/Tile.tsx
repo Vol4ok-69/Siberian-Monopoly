@@ -79,6 +79,28 @@ function Tile({ id, position, tile: propsTile }: TileProps) {
         {owned && owned.mortgaged
           ? <div className="tile__mortgaged" title="Заложено — не приносит аренду">З</div>
           : null}
+        {owned && (owned.sealedRounds ?? 0) > 0
+          ? (
+            <span
+              title="Опечатано: аренда не взимается"
+              style={{ position: 'absolute', top: '2px', right: '2px', fontSize: '12px', zIndex: 5 }}
+            >
+              ⛔
+            </span>
+          )
+          : null}
+        {state.loaded
+          && state.boardState.activeGlobalEvent?.type === 'cyberattack'
+          && (tile.color === 'blue' || tile.color === 'pink')
+          ? (
+            <span
+              title="Отключено кибератакой"
+              style={{ position: 'absolute', bottom: '2px', right: '2px', fontSize: '12px', zIndex: 5 }}
+            >
+              ⚡
+            </span>
+          )
+          : null}
         {owned && owned.houses > 0
           ? (
             <div

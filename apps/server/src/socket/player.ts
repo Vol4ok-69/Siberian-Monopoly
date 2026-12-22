@@ -36,6 +36,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       if (!room.hostId) {
         room.hostId = id;
       }
+      state.boardState.hostId = room.hostId;
       const color = room.colors.pop() ?? 'grey';
       state.players[id] = {
         name: newName,
@@ -143,6 +144,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     clearPlayerTrades(state, playerId);
     if (room.hostId === playerId) {
       room.hostId = state.boardState.players[0];
+      state.boardState.hostId = room.hostId;
     }
 
     // Drop the room entirely once no players remain.

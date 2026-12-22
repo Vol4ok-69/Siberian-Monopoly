@@ -14,7 +14,13 @@ import type {
   ActiveTrade,
   GlobalEventNotification,
   AccelerationNotification,
+  ChatMessage,
 } from './types';
+
+export interface SendWhisperPayload {
+  recipientId: string;
+  message: string;
+}
 
 export interface CyberattackContributionPayload {
   amount: number;
@@ -70,6 +76,7 @@ export interface ServerToClientEvents {
   'session assigned': (payload: SessionAssignedPayload) => void;
   'global event started': (event: GlobalEventNotification) => void;
   'acceleration warning': (warning: AccelerationNotification) => void;
+  'chat message': (msg: ChatMessage) => void;
 }
 
 export interface BookmakerBetPayload {
@@ -93,6 +100,7 @@ export interface ClientToServerEvents {
   'start game': (payload?: string | { turnDuration?: TurnTimerSetting }) => void;
   'set turn timer': (duration: TurnTimerSetting) => void;
   'send chat': (message: string) => void;
+  'send whisper': (payload: SendWhisperPayload) => void;
   // The server rolls the dice, moves the player, and resolves the tile it lands
   // on — clients no longer generate dice or drive movement (anti-cheat).
   'roll dice': () => void;

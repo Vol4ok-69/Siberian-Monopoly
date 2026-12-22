@@ -58,13 +58,29 @@ export const checkWinner = (state: GameState): void => {
   }
 };
 
-// Advance the turn to the next player (wrapping around), tracking full rounds and skip_turn effects.
+// Advance the turn to the next player (wrapping around), tracking full rounds, doubles, and skip_turn effects.
 export const nextTurn = (state: GameState): void => {
   // Remove any bankrupt players first.
   checkBalance(state);
 
   const numberOfPlayers = state.boardState.players.length;
   if (numberOfPlayers === 0) return;
+
+  // Doubles mechanic (section 8.10): keep turn if player rolled a 1st/2nd double,
+  // is not jailed, and did not receive a skip_turn effect (which burns the double).
+  const curId = state.boardState.currentPlayer.id;
+  const curPlayer = state.players[curId];
+  const hasSkipTurn = Boolean(
+    curPlayer?.temporaryEffects?.some((eff) => eff.type === 'skip_turn' && eff.remainingTurns > 0),
+  );
+  if (state.turnInfo.pendingDoubleRoll && curPlayer && !curPlayer.isJail && !hasSkipTurn) {
+    const keepDoubles = state.turnInfo.consecutiveDoubles ?? 1;
+    state.boardState.currentPlayer.hasMoved = false;
+    state.turnInfo = { consecutiveDoubles: keepDoubles };
+    state.activeTrades = {};
+    sendToLog(state, `${curPlayer.name} выбросил дубль! Право на повторный бросок.`);
+    return;
+  }
 
   let attempts = 0;
   let pendingGlobalEventNotification: GameState['turnInfo']['lastGlobalEventNotification'];

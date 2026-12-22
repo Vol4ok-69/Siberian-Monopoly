@@ -1,4 +1,5 @@
 import { useContext, useState, useEffect } from 'react';
+import type { TurnTimerSetting } from '@monopoly/shared';
 import './style/Dashboard.css';
 import MarketPlace from './MarketPlace';
 import stateContext from '../internal';
@@ -64,13 +65,46 @@ export default function Dashboard() {
           <IncomingOffers />
           <AuctionPanel />
           <WinnerBanner />
-          {state.loaded && !state.boardState.gameStarted
-            ? (
-              <button className="button__start-game" type="button" onClick={() => socketFunctions.startGame()}>
-                Start game
-              </button>
-            )
-            : null}
+          {state.loaded && !state.boardState.gameStarted ? (() => {
+            const currentDur = state.boardState.turnDuration ?? 90;
+            const isHost = typeof playerId === 'string' && state.boardState.hostId === playerId;
+            return (
+              <div style={{ textAlign: 'center', fontSize: '13px' }}>
+                <p style={{ margin: '4px 0' }}>
+                  {`Таймер хода: ${currentDur === 0 ? 'Выкл' : `${currentDur} с`}`}
+                </p>
+                {isHost ? (
+                  <>
+                    <div style={{ display: 'flex', gap: '4px', justifyContent: 'center', margin: '6px 0' }}>
+                      {([0, 30, 60, 90, 120] as TurnTimerSetting[]).map((dur) => (
+                        <button
+                          key={dur}
+                          type="button"
+                          onClick={() => socketFunctions.setTurnTimer(dur)}
+                          style={{
+                            padding: '3px 7px',
+                            borderRadius: '4px',
+                            border: currentDur === dur ? '2px solid #2196f3' : '1px solid #ccc',
+                            background: currentDur === dur ? '#e3f2fd' : '#fff',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {dur === 0 ? 'Выкл' : `${dur}с`}
+                        </button>
+                      ))}
+                    </div>
+                    <button className="button__start-game" type="button" onClick={() => socketFunctions.startGame()}>
+                      Начать игру
+                    </button>
+                  </>
+                ) : (
+                  <p style={{ margin: '6px 0', color: '#666' }}>
+                    Ожидание запуска партии организатором...
+                  </p>
+                )}
+              </div>
+            );
+          })() : null}
         </section>
         <MarketPlace />
       </section>

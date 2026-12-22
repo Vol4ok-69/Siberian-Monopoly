@@ -70,6 +70,7 @@ const freshState = (): GameState => ({
     currentRentTax: 0,
     roundCount: 0,
     activeGlobalEvent: null,
+    chatMessages: [],
   },
   players: {},
   turnInfo: {},

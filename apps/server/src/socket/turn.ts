@@ -100,9 +100,31 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
       return;
     }
 
+    const isDouble = dice.dice1 === dice.dice2;
+    if (isDouble) {
+      const count = (state.turnInfo.consecutiveDoubles ?? 0) + 1;
+      if (count >= 3) {
+        state.boardState.diceValue = dice;
+        player.currentTile = 10;
+        player.isJail = true;
+        player.jailRounds = 0;
+        state.turnInfo.pendingDoubleRoll = false;
+        delete state.turnInfo.consecutiveDoubles;
+        sendToLog(state, `${player.name} выбросил 3-й дубль подряд (${dice.dice1}+${dice.dice2}) и отправляется в тюрьму!`);
+        nextTurn(state);
+        syncTurnTimer(io, room);
+        io.to(room.id).emit('update', state);
+        return;
+      }
+      state.turnInfo.consecutiveDoubles = count;
+      state.turnInfo.pendingDoubleRoll = true;
+    } else {
+      state.turnInfo.pendingDoubleRoll = false;
+    }
+
     state.boardState.diceValue = dice;
     state.boardState.currentPlayer.hasMoved = true;
-    sendToLog(state, `${player.name} rolled ${diceResult}!`);
+    sendToLog(state, `${player.name} rolled ${diceResult}${isDouble ? ' (дубль!)' : ''}!`);
     movePlayer(state, id, diceResult);
     resolveTile(state, id, diceResult);
     syncTurnTimer(io, room);
