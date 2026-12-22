@@ -1,6 +1,6 @@
 import { useState, useContext, useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { tileState, colorGroups } from '@monopoly/shared';
+import { tileState, colorGroups, BOOKMAKER_BET_CONFIG } from '@monopoly/shared';
 import stateContext from '../internal';
 import sellPromptContext from '../sellPromptContext';
 import './style/BackOfCard.css';
@@ -21,7 +21,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
 
   // Mirror the server's build/mortgage rules so buttons can be enabled/disabled
   // (the server still validates every action authoritatively).
-  const isBuildable = tile?.tileType === 'normal' && typeof tile.houseCost === 'number';
+  const isBuildable = (tile?.tileType === 'normal' || tile?.tileType === 'bookmaker') && typeof tile.houseCost === 'number';
   const group = tile?.color ? colorGroups[tile.color] : undefined;
   const ownsGroup = !!group && group.every(t => state.boardState.ownedProps[t]?.id === playerId);
   const groupHouses = group ? group.map(t => state.boardState.ownedProps[t]?.houses ?? 0) : [];
@@ -112,33 +112,37 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
       );
     }
 
-    if (tile.tileType === 'bookmaker' && tile.bookmakerBets) {
+    if (tile.tileType === 'bookmaker') {
       return (
         <>
           <p className="tile-back__details" style={{ fontWeight: 'bold', margin: '0.2vmin 0' }}>Обязательная ставка:</p>
           <section className="tile-back__details--wrapper">
-            <p className="tile-back__details">Без филиалов</p>
-            <span className="tile-back__details--price">${tile.bookmakerBets[0]}</span>
+            <p className="tile-back__details">Без монополии</p>
+            <span className="tile-back__details--price">${BOOKMAKER_BET_CONFIG.base}</span>
+          </section>
+          <section className="tile-back__details--wrapper">
+            <p className="tile-back__details">С монополией (без филиалов)</p>
+            <span className="tile-back__details--price">${BOOKMAKER_BET_CONFIG.monopoly}</span>
           </section>
           <section className="tile-back__details--wrapper">
             <p className="tile-back__details">С 1 филиалом</p>
-            <span className="tile-back__details--price">${tile.bookmakerBets[1]}</span>
+            <span className="tile-back__details--price">${BOOKMAKER_BET_CONFIG.houseTiers[0]}</span>
           </section>
           <section className="tile-back__details--wrapper">
             <p className="tile-back__details">С 2 филиалами</p>
-            <span className="tile-back__details--price">${tile.bookmakerBets[2]}</span>
+            <span className="tile-back__details--price">${BOOKMAKER_BET_CONFIG.houseTiers[1]}</span>
           </section>
           <section className="tile-back__details--wrapper">
             <p className="tile-back__details">С 3 филиалами</p>
-            <span className="tile-back__details--price">${tile.bookmakerBets[3]}</span>
+            <span className="tile-back__details--price">${BOOKMAKER_BET_CONFIG.houseTiers[2]}</span>
           </section>
           <section className="tile-back__details--wrapper">
             <p className="tile-back__details">С 4 филиалами</p>
-            <span className="tile-back__details--price">${tile.bookmakerBets[4]}</span>
+            <span className="tile-back__details--price">${BOOKMAKER_BET_CONFIG.houseTiers[3]}</span>
           </section>
           <section className="tile-back__details--wrapper">
             <p className="tile-back__details">Со штаб-квартирой</p>
-            <span className="tile-back__details--price">${tile.bookmakerBets[5]}</span>
+            <span className="tile-back__details--price">${BOOKMAKER_BET_CONFIG.houseTiers[4]}</span>
           </section>
           {tile.houseCost ? (
             <section className="tile-back__details--wrapper">

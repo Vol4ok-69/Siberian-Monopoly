@@ -486,6 +486,7 @@ describe('finalizeAuction', () => {
       highestBidderName: 'Player',
       active: ['p1', 'p2'],
       passed: [],
+      currentTurn: 'p2',
       timer: 0,
     };
     finalizeAuction(state);
@@ -506,6 +507,7 @@ describe('finalizeAuction', () => {
       highestBidderName: null,
       active: ['p1'],
       passed: [],
+      currentTurn: 'p1',
       timer: 0,
     };
     finalizeAuction(state);

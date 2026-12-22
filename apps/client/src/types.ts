@@ -31,8 +31,9 @@ export interface SocketFunctions {
   payBail: () => void;
   useJailCard: () => void;
   declineProperty: () => void;
-  placeBid: (amount: number) => void;
+  placeBid: () => void;
   passBid: () => void;
+  placeBookmakerBet: (targetSum: number) => void;
 }
 
 export interface StateContextValue {

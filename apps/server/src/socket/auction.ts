@@ -2,42 +2,192 @@ import {
   checkBalance,
   finalizeAuction,
   startAuction,
+  placeAuctionBid,
+  passAuctionBid,
+  nextTurn,
+  resolveBookmakerTimeout,
   sendToLog,
 } from '../game';
 import type { Room } from '../rooms';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import type { GameState } from '@monopoly/shared';
 
-// Finalise the current auction, clear its countdown, and broadcast the result.
-export const endAuction = (io: AppServer, room: Room): void => {
+// Helper: resolve party turn timer duration from room settings or board state (0 = disabled, 30, 60, 90, 120).
+export const getPartyTurnDuration = (state: GameState, room?: Room): number => {
+  if (room && typeof room.turnDuration === 'number') {
+    return room.turnDuration;
+  }
+  if (typeof state.boardState.turnDuration === 'number') {
+    return state.boardState.turnDuration;
+  }
+  return 90;
+};
+
+// Clear all active timer intervals for the room to guarantee no parallel execution.
+export const clearRoomTimers = (room: Room): void => {
+  if (room.turnTimer) {
+    clearInterval(room.turnTimer);
+    room.turnTimer = undefined;
+  }
   if (room.auctionTimer) {
     clearInterval(room.auctionTimer);
     room.auctionTimer = undefined;
   }
+  room.activeTurnPlayerId = undefined;
+};
+
+// Start or restart the ordinary game turn timer.
+export const startTurnTimer = (io: AppServer, room: Room): void => {
+  clearRoomTimers(room);
+  if (!room.state.boardState.gameStarted || room.state.boardState.winner || room.state.boardState.auction) {
+    return;
+  }
+  room.activeTurnPlayerId = room.state.boardState.currentPlayer.id;
+  const duration = getPartyTurnDuration(room.state, room);
+  if (duration <= 0) return;
+
+  room.turnTimer = setInterval(() => {
+    if (room.state.boardState.auction) {
+      clearRoomTimers(room);
+      return;
+    }
+    const currentId = room.state.boardState.currentPlayer.id;
+    const player = room.state.players[currentId];
+    if (player && room.state.turnInfo.canBuyProp) {
+      // Current player timed out on buying an unowned property: auto-decline to launch auction
+      beginAuction(io, room, player.currentTile, currentId);
+      return;
+    }
+    if (player && room.state.turnInfo.pendingBookmakerBet) {
+      // Current player timed out on mandatory bookmaker prediction:
+      // Automatic loss of the mandatory bet without dice roll, paid directly to owner.
+      const betResult = resolveBookmakerTimeout(room.state, currentId);
+      if (betResult.success) {
+        io.to(room.id).emit('update', room.state);
+        startTurnTimer(io, room);
+        return;
+      }
+      // If bet cannot be resolved (e.g. insufficient funds), stop timer for this blocked pending action.
+      // Do not loop infinitely, do not duplicate log messages, do not advance turn.
+      clearRoomTimers(room);
+      sendToLog(
+        room.state,
+        betResult.error
+          ? `Таймер остановлен: ${betResult.error}. Ожидается разрешение обязательной ставки.`
+          : 'Таймер остановлен: невозможно оплатить обязательную ставку в букмекерской конторе.',
+      );
+      io.to(room.id).emit('update', room.state);
+      return;
+    }
+    nextTurn(room.state);
+    io.to(room.id).emit('update', room.state);
+    startTurnTimer(io, room);
+  }, duration * 1000);
+};
+
+// Pause the ordinary game turn timer during an auction to prevent parallel execution.
+export const pauseTurnTimer = (room: Room): void => {
+  if (room.turnTimer) {
+    clearInterval(room.turnTimer);
+    room.turnTimer = undefined;
+  }
+  room.activeTurnPlayerId = undefined;
+};
+
+// Synchronise the ordinary turn timer with the current turn owner.
+// Starts a fresh full interval only when the active turn has actually transitioned to another player
+// (or when no timer is tracked yet for the current player).
+export const syncTurnTimer = (io: AppServer, room: Room): void => {
+  if (!room.state.boardState.gameStarted || room.state.boardState.winner) {
+    clearRoomTimers(room);
+    return;
+  }
+  if (room.state.boardState.auction) {
+    pauseTurnTimer(room);
+    return;
+  }
+  const currentId = room.state.boardState.currentPlayer.id;
+  if (room.activeTurnPlayerId !== currentId) {
+    startTurnTimer(io, room);
+  }
+};
+
+// Finalise the current auction, clear its countdown, and resume the normal game turn timer.
+export const endAuction = (io: AppServer, room: Room): void => {
+  clearRoomTimers(room);
+  if (!room.state.boardState.auction) return;
   finalizeAuction(room.state);
   checkBalance(room.state, false);
   io.to(room.id).emit('update', room.state);
+
+  // Resume regular game turn timer after auction completes
+  startTurnTimer(io, room);
 };
 
-// Start an auction for `tileID` and run a one-second countdown that broadcasts
-// each tick and finalises the sale when it reaches zero.
-export const beginAuction = (io: AppServer, room: Room, tileID: number): void => {
-  startAuction(room.state, tileID);
-  io.to(room.id).emit('update', room.state);
+// Ensure the auction countdown interval is running when duration > 0.
+export const ensureAuctionTimer = (io: AppServer, room: Room): void => {
+  if (room.auctionTimer) return;
+  const { auction } = room.state.boardState;
+  if (!auction) return;
+  const duration = getPartyTurnDuration(room.state, room);
+  if (duration <= 0) return;
+
   room.auctionTimer = setInterval(() => {
-    const { auction } = room.state.boardState;
-    if (!auction) {
-      if (room.auctionTimer) clearInterval(room.auctionTimer);
-      room.auctionTimer = undefined;
+    const currentAuction = room.state.boardState.auction;
+    if (!currentAuction) {
+      clearRoomTimers(room);
       return;
     }
-    auction.timer -= 1;
-    if (auction.timer <= 0) {
-      endAuction(io, room);
-      return;
+
+    currentAuction.timer -= 1;
+    if (currentAuction.timer <= 0) {
+      // Upon expiration of the active timer, execute permanent pass for the current participant.
+      if (currentAuction.currentTurn) {
+        // Dynamic duration: host updates during party/auction do not disrupt the current participant's
+        // running countdown, but subsequent participants and rounds receive the updated room setting.
+        const nextDuration = getPartyTurnDuration(room.state, room);
+        const result = passAuctionBid(room.state, currentAuction.currentTurn, nextDuration);
+        if (result.shouldEndAuction) {
+          endAuction(io, room);
+          return;
+        }
+        if (nextDuration <= 0 && room.auctionTimer) {
+          clearInterval(room.auctionTimer);
+          room.auctionTimer = undefined;
+        }
+      } else {
+        endAuction(io, room);
+        return;
+      }
     }
     io.to(room.id).emit('update', room.state);
   }, 1000);
+};
+
+// Start a sequential auction for `tileID`.
+// The regular turn timer is paused immediately to prevent parallel timers.
+// Each participant receives the configured party duration (or no auto-pass if disabled).
+export const beginAuction = (
+  io: AppServer,
+  room: Room,
+  tileID: number,
+  decliningPlayerId?: string,
+): void => {
+  // Clear any existing timers first to guarantee zero parallel timers.
+  clearRoomTimers(room);
+
+  const duration = getPartyTurnDuration(room.state, room);
+  startAuction(room.state, tileID, decliningPlayerId, duration);
+
+  if (!room.state.boardState.auction) {
+    io.to(room.id).emit('update', room.state);
+    startTurnTimer(io, room);
+    return;
+  }
+
+  io.to(room.id).emit('update', room.state);
+  ensureAuctionTimer(io, room);
 };
 
 export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void {
@@ -51,58 +201,47 @@ export function registerAuctionHandlers(io: AppServer, socket: AppSocket): void 
     if (state.boardState.currentPlayer.id !== socket.id) return;
     if (!state.turnInfo.canBuyProp) return;
     if (state.boardState.auction) return;
-    beginAuction(io, room, player.currentTile);
+    beginAuction(io, room, player.currentTile, socket.id);
   });
 
-  // Place a bid in the running auction (any active, solvent player).
-  socket.on('place bid', (amount) => {
+  // Place a bid in the running sequential auction (current turn player only).
+  socket.on('place bid', () => {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    const { auction } = state.boardState;
-    const player = state.players[socket.id];
-    if (!auction || !player) return;
-    if (!auction.active.includes(socket.id)) return;
-    if (!Number.isFinite(amount)) return;
-    // Normalise to a whole number first, then validate — otherwise a fractional
-    // bid like `highestBid + 0.5` passes the check but floors back down to a
-    // non-increasing bid once stored.
-    const bid = Math.floor(amount);
-    if (bid <= auction.highestBid) return;
-    if (bid > player.accountBalance) return;
-    auction.highestBid = bid;
-    auction.highestBidder = socket.id;
-    auction.highestBidderName = player.name;
-    // A fresh bid re-opens the floor: everyone who had declined can react again.
-    auction.passed = [];
-    // Keep the auction open a little longer after a fresh bid.
-    if (auction.timer < 15) auction.timer = 15;
-    sendToLog(state, `${player.name} bid $${auction.highestBid} for ${auction.tileName}.`);
+    const duration = getPartyTurnDuration(state, room);
+    const result = placeAuctionBid(state, socket.id, duration);
+    if (!result.success) return;
+    if (result.shouldEndAuction) {
+      endAuction(io, room);
+      return;
+    }
+    if (duration > 0 && !room.auctionTimer) {
+      ensureAuctionTimer(io, room);
+    } else if (duration <= 0 && room.auctionTimer) {
+      clearInterval(room.auctionTimer);
+      room.auctionTimer = undefined;
+    }
     io.to(room.id).emit('update', state);
   });
 
-  // Decline to bid (for now). The auction only ends when everyone except the
-  // current top bidder has declined since the last bid — a new bid clears these,
-  // so declining never locks you out of reacting to a later lowball bid.
+  // Decline to bid (final refusal). The leader can also pass, keeping their highest bid.
   socket.on('pass bid', () => {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    const { auction } = state.boardState;
-    const player = state.players[socket.id];
-    if (!auction || !player) return;
-    if (!auction.active.includes(socket.id)) return;
-    // The current top bidder can't decline their own leading bid.
-    if (auction.highestBidder === socket.id) return;
-    if (!auction.passed.includes(socket.id)) auction.passed.push(socket.id);
-    sendToLog(state, `${player.name} declined to bid on ${auction.tileName}.`);
-    // Everyone who could still act (everyone but the top bidder) has declined.
-    const stillToAct = auction.active.filter(
-      (id) => id !== auction.highestBidder && !auction.passed.includes(id),
-    );
-    if (stillToAct.length === 0) {
+    const duration = getPartyTurnDuration(state, room);
+    const result = passAuctionBid(state, socket.id, duration);
+    if (!result.success) return;
+    if (result.shouldEndAuction) {
       endAuction(io, room);
       return;
+    }
+    if (duration > 0 && !room.auctionTimer) {
+      ensureAuctionTimer(io, room);
+    } else if (duration <= 0 && room.auctionTimer) {
+      clearInterval(room.auctionTimer);
+      room.auctionTimer = undefined;
     }
     io.to(room.id).emit('update', state);
   });

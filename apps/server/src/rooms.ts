@@ -7,6 +7,13 @@ export interface Room {
   id: string;
   state: GameState;
   colors: string[];
+  hostId?: string;
+  // Turn timer setting in seconds: 0 (disabled), 30, 60, 90, 120. Defaults to 90.
+  turnDuration?: number;
+  // Interval handle for the regular turn countdown, if running.
+  turnTimer?: ReturnType<typeof setInterval>;
+  // Player ID whose turn timer is currently active.
+  activeTurnPlayerId?: string;
   // Interval handle for a running property auction's countdown, if any.
   auctionTimer?: ReturnType<typeof setInterval>;
 }
@@ -36,6 +43,7 @@ const freshState = (): GameState => ({
     winner: null,
     auction: null,
     restFund: 0,
+    turnDuration: 90,
   },
   players: {},
   turnInfo: {},

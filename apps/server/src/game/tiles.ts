@@ -8,7 +8,13 @@ import {
 } from '@monopoly/shared';
 import { sendToLog } from './text';
 import { nextTurn } from './turn';
-import { streetRent, getRentRecipient } from './property';
+import {
+  streetRent,
+  getRentRecipient,
+  carRent,
+  gamedevRent,
+  getBookmakerBet,
+} from './property';
 
 const railRoadTiles = [5, 15, 25, 35];
 
@@ -25,7 +31,9 @@ export const checkOwned = (
     state.turnInfo.canBuyProp = true;
   } else if (state.boardState.ownedProps[currentTile].id !== playerId) {
     payRent();
-    nextTurn(state);
+    if (!state.turnInfo.pendingBookmakerBet) {
+      nextTurn(state);
+    }
   } else {
     const tile = tileState[currentTile];
     const player = state.players[playerId];
@@ -122,13 +130,72 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
       });
       break;
     case 'bookmaker':
+      checkOwned(state, playerId, currentTile, () => {
+        const owned = state.boardState.ownedProps[currentTile];
+        if (owned.mortgaged) {
+          sendToLog(state, `${playerName} landed on ${tile.streetName} (mortgaged) — no bet required.`);
+          return;
+        }
+        const betAmount = getBookmakerBet(state, currentTile);
+        state.turnInfo.pendingBookmakerBet = true;
+        sendToLog(
+          state,
+          `${playerName} landed on ${tile.streetName}. Mandatory bet of $${betAmount} required! Predict dice sum (2-12).`,
+        );
+      });
+      break;
     case 'car':
+      checkOwned(state, playerId, currentTile, () => {
+        const owned = state.boardState.ownedProps[currentTile];
+        const currentTileOwner = owned.id;
+        const owner = state.players[currentTileOwner];
+        if (owned.mortgaged) {
+          sendToLog(state, `${playerName} landed on ${tile.streetName} (mortgaged) — no rent due.`);
+          return;
+        }
+        const rentDue = carRent(state, currentTile, playerId);
+        if (rentDue <= 0) {
+          sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
+          return;
+        }
+        player.accountBalance -= rentDue;
+        const recipient = getRentRecipient(state, currentTileOwner);
+        if (recipient) {
+          recipient.accountBalance += rentDue;
+          sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name} for ${tile.streetName}.`);
+        } else if (owner && owner.isJail) {
+          state.boardState.restFund += rentDue;
+          sendToLog(state, `${playerName} paid rent $${rentDue}, but ${owner.name} is in jail (rent transferred to Rest fund).`);
+        } else {
+          sendToLog(state, `${playerName} paid rent $${rentDue}.`);
+        }
+      });
+      break;
     case 'gamedev':
       checkOwned(state, playerId, currentTile, () => {
-        // Special financial mechanics (bets, car fleet rent, gamedev dice formulas)
-        // are scheduled for subsequent stages. For Stage 2, visiting owned special tiles logs arrival.
-        const ownerName = state.players[state.boardState.ownedProps[currentTile].id]?.name ?? 'неизвестен';
-        sendToLog(state, `${playerName} посетил ${tile.streetName} (владелец: ${ownerName}).`);
+        const owned = state.boardState.ownedProps[currentTile];
+        const currentTileOwner = owned.id;
+        const owner = state.players[currentTileOwner];
+        if (owned.mortgaged) {
+          sendToLog(state, `${playerName} landed on ${tile.streetName} (mortgaged) — no rent due.`);
+          return;
+        }
+        const rentDue = gamedevRent(state, currentTile, diceResult, playerId);
+        if (rentDue <= 0) {
+          sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
+          return;
+        }
+        player.accountBalance -= rentDue;
+        const recipient = getRentRecipient(state, currentTileOwner);
+        if (recipient) {
+          recipient.accountBalance += rentDue;
+          sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name} for ${tile.streetName}.`);
+        } else if (owner && owner.isJail) {
+          state.boardState.restFund += rentDue;
+          sendToLog(state, `${playerName} paid rent $${rentDue}, but ${owner.name} is in jail (rent transferred to Rest fund).`);
+        } else {
+          sendToLog(state, `${playerName} paid rent $${rentDue}.`);
+        }
       });
       break;
     case 'expense': {

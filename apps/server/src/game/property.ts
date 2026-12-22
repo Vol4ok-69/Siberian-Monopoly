@@ -1,12 +1,17 @@
 import {
   tileState,
   colorGroups,
+  carTiles,
+  gamedevTiles,
+  calculateBookmakerBet,
   type GameState,
   type Player,
   type Tile,
+  type DiceValue,
 } from '@monopoly/shared';
 import { sendToLog } from './text';
-import { nextTurn } from './turn';
+import { nextTurn, checkBalance } from './turn';
+import { rollDice } from './dice';
 
 // Check if a tile type is purchasable
 export const isPurchasableTile = (tile: Tile | undefined): boolean => {
@@ -99,6 +104,235 @@ export const streetRent = (state: GameState, tileIndex: number, payingPlayerId?:
   return base;
 };
 
+// Rent owed for landing on an automotive company: $25 for 1, $50 for 2, $100 for 3, $200 for 4.
+// Count includes all cars owned by the owner (even mortgaged ones, as mortgage does not revoke ownership).
+export const carRent = (state: GameState, tileIndex: number, payingPlayerId?: string): number => {
+  const owned = state.boardState.ownedProps[tileIndex];
+  const tile = tileState[tileIndex];
+  if (!owned || owned.mortgaged) return 0;
+  if (payingPlayerId && owned.id === payingPlayerId) return 0;
+
+  // Count all cars of this owner across all car tiles (mortgaged cars count toward ownership).
+  const carCount = carTiles.filter(
+    (t) => state.boardState.ownedProps[t]?.id === owned.id,
+  ).length;
+
+  if (carCount === 0) return 0;
+  const tiers = tile.carRentTiers ?? [25, 50, 100, 200];
+  const index = Math.min(carCount, tiers.length) - 1;
+  return tiers[index] ?? 0;
+};
+
+// Rent owed for landing on a gamedev company: 10x dice sum for 1 company, 25x for 2.
+// Uses actual dice roll sum; mortgaged companies count toward ownership tier.
+export const gamedevRent = (
+  state: GameState,
+  tileIndex: number,
+  diceResult: number,
+  payingPlayerId?: string,
+): number => {
+  if (typeof diceResult !== 'number' || !Number.isFinite(diceResult) || diceResult <= 0) return 0;
+  const owned = state.boardState.ownedProps[tileIndex];
+  const tile = tileState[tileIndex];
+  if (!owned || owned.mortgaged) return 0;
+  if (payingPlayerId && owned.id === payingPlayerId) return 0;
+
+  // Count all gamedev companies owned by this owner (mortgaged companies count toward ownership).
+  const companyCount = gamedevTiles.filter(
+    (t) => state.boardState.ownedProps[t]?.id === owned.id,
+  ).length;
+
+  if (companyCount === 0) return 0;
+  const multipliers = tile.gamedevMultipliers ?? [10, 25];
+  const multiplier = multipliers[Math.min(companyCount, multipliers.length) - 1] ?? 10;
+  return multiplier * diceResult;
+};
+
+// Mandatory bet amount for a bookmaker calculated through central shared configuration:
+// 0 houses without monopoly: $20
+// 0 houses with monopoly: $40
+// 1 house: $50
+// 2 houses: $100
+// 3 houses: $180
+// 4 houses: $250
+// 5 houses (headquarters): $400
+export const getBookmakerBet = (state: GameState, tileIndex: number): number => {
+  const tile = tileState[tileIndex];
+  if (!tile || tile.tileType !== 'bookmaker') return 0;
+  const owned = state.boardState.ownedProps[tileIndex];
+  if (!owned) return 0;
+  const hasMonopoly = ownsFullGroup(state, owned.id, tile.color ?? 'brown');
+  return calculateBookmakerBet(hasMonopoly, owned.houses ?? 0);
+};
+
+export interface BookmakerBetResult {
+  success: boolean;
+  error?: string;
+  diceSum?: number;
+  won?: boolean;
+  betAmount?: number;
+  payout?: number;
+}
+
+interface BookmakerContext {
+  player: Player;
+  owner: Player;
+  tileIndex: number;
+  betAmount: number;
+}
+
+const getBookmakerContext = (
+  state: GameState,
+  playerId: string,
+): { error: string } | BookmakerContext => {
+  if (!state.boardState.gameStarted || state.boardState.winner) {
+    return { error: 'Игра не запущена' };
+  }
+  if (!state.turnInfo.pendingBookmakerBet) {
+    return { error: 'Ставка не ожидается' };
+  }
+  if (state.boardState.currentPlayer.id !== playerId) {
+    return { error: 'Сейчас не ваш ход' };
+  }
+  const player = state.players[playerId];
+  if (!player) return { error: 'Игрок не найден' };
+
+  const tileIndex = player.currentTile;
+  const tile = tileState[tileIndex];
+  const owned = state.boardState.ownedProps[tileIndex];
+  if (!tile || tile.tileType !== 'bookmaker' || !owned || owned.id === playerId || owned.mortgaged) {
+    return { error: 'Некорректная клетка букмекера' };
+  }
+
+  const owner = state.players[owned.id];
+  if (!owner) {
+    return { error: 'Владелец конторы не найден' };
+  }
+
+  const betAmount = getBookmakerBet(state, tileIndex);
+  return { player, owner, tileIndex, betAmount };
+};
+
+// Common financial transfer for a lost bookmaker bet (both manual loss and timeout loss).
+// Deducts the mandatory bet amount from the guest and transfers it directly to the owner.
+// Owner receives the funds even if currently in jail (without diverting to restFund).
+const applyBookmakerLossPayment = (
+  player: Player,
+  owner: Player,
+  betAmount: number,
+): void => {
+  player.accountBalance -= betAmount;
+  owner.accountBalance += betAmount;
+};
+
+// Resolve a visitor's mandatory bet at a bookmaker (predicting dice sum 2..12).
+export const resolveBookmakerBet = (
+  state: GameState,
+  playerId: string,
+  targetSum: number,
+  mockDice?: DiceValue,
+): BookmakerBetResult => {
+  const ctx = getBookmakerContext(state, playerId);
+  if ('error' in ctx) {
+    return { success: false, error: ctx.error };
+  }
+  if (!Number.isInteger(targetSum) || targetSum < 2 || targetSum > 12) {
+    return { success: false, error: 'Некорректная сумма ставки (допустимо 2-12)' };
+  }
+  if (ctx.player.accountBalance < ctx.betAmount) {
+    return { success: false, error: 'У игрока недостаточно средств для оплаты обязательной ставки' };
+  }
+
+  // Single-roll guarantee: if a dice roll was already generated for this pending bet
+  // (e.g., owner couldn't pay on the first attempt), reuse it and reject changing targetSum.
+  const existingRoll = state.turnInfo.bookmakerDiceRoll;
+  if (existingRoll) {
+    if (
+      state.turnInfo.bookmakerTargetSum !== undefined
+      && state.turnInfo.bookmakerTargetSum !== targetSum
+    ) {
+      return { success: false, error: 'Бросок уже выполнен для другого прогноза' };
+    }
+  }
+
+  const dice = existingRoll ?? mockDice ?? rollDice();
+  if (!existingRoll) {
+    state.turnInfo.bookmakerDiceRoll = dice;
+    state.turnInfo.bookmakerTargetSum = targetSum;
+  }
+  const diceSum = dice.dice1 + dice.dice2;
+  const won = diceSum === targetSum;
+
+  if (won) {
+    const payout = ctx.betAmount * 2;
+    if (ctx.owner.accountBalance < payout) {
+      state.boardState.diceValue = dice;
+      return { success: false, error: 'У владельца конторы недостаточно средств для выплаты выигрыша' };
+    }
+    ctx.owner.accountBalance -= payout;
+    ctx.player.accountBalance += payout;
+    state.boardState.diceValue = dice;
+    sendToLog(
+      state,
+      `${ctx.player.name} угадал сумму ${targetSum} (выпало ${dice.dice1}+${dice.dice2}=${diceSum})! Владелец ${ctx.owner.name} выплачивает $${payout}.`,
+    );
+  } else {
+    applyBookmakerLossPayment(ctx.player, ctx.owner, ctx.betAmount);
+    state.boardState.diceValue = dice;
+    sendToLog(
+      state,
+      `${ctx.player.name} не угадал сумму ${targetSum} (выпало ${dice.dice1}+${dice.dice2}=${diceSum}). Ставка $${ctx.betAmount} выплачена владельцу ${ctx.owner.name}.`,
+    );
+  }
+
+  state.turnInfo.pendingBookmakerBet = false;
+  delete state.turnInfo.bookmakerDiceRoll;
+  delete state.turnInfo.bookmakerTargetSum;
+  checkBalance(state);
+  nextTurn(state);
+  return {
+    success: true,
+    won,
+    diceSum,
+    betAmount: ctx.betAmount,
+    payout: won ? ctx.betAmount * 2 : 0,
+  };
+};
+
+// Resolve a visitor's mandatory bet forfeiture upon turn timeout.
+// No dice are rolled, no random number/guess is made.
+// Bet amount is deducted from the player and paid directly to the owner (even in jail).
+export const resolveBookmakerTimeout = (
+  state: GameState,
+  playerId: string,
+): BookmakerBetResult => {
+  const ctx = getBookmakerContext(state, playerId);
+  if ('error' in ctx) {
+    return { success: false, error: ctx.error };
+  }
+  if (state.turnInfo.bookmakerDiceRoll) {
+    return { success: false, error: 'Ставка уже разыграна и ожидает завершения расчёта' };
+  }
+  if (ctx.player.accountBalance < ctx.betAmount) {
+    return { success: false, error: 'У игрока недостаточно средств для оплаты обязательной ставки' };
+  }
+
+  applyBookmakerLossPayment(ctx.player, ctx.owner, ctx.betAmount);
+  sendToLog(
+    state,
+    `Время на ход истекло. ${ctx.player.name} автоматически проигрывает ставку у букмекера. $${ctx.betAmount} перечислено владельцу ${ctx.owner.name}.`,
+  );
+  state.turnInfo.pendingBookmakerBet = false;
+  checkBalance(state);
+  nextTurn(state);
+  return {
+    success: true,
+    won: false,
+    betAmount: ctx.betAmount,
+    payout: 0,
+  };
+};
+
 // Build one house (or a headquarters at level 5) on a monopolised street, respecting the
 // even-building rule and available funds.
 export const buildHouse = (state: GameState, playerId: string, tileID: number): boolean => {
@@ -109,7 +343,8 @@ export const buildHouse = (state: GameState, playerId: string, tileID: number): 
   const player = state.players[playerId];
   if (!player || !owned || owned.id !== playerId) return false;
   if (owned.mortgaged) return false;
-  if (!tile || tile.tileType !== 'normal' || !tile.houseCost || !tile.rentTiers) return false;
+  if (!tile || !['normal', 'bookmaker'].includes(tile.tileType) || !tile.houseCost) return false;
+  if (tile.tileType === 'normal' && !tile.rentTiers) return false;
   if (!ownsFullGroup(state, playerId, tile.color ?? '')) return false;
   if (owned.houses >= 5) return false;
   const group = colorGroups[tile.color ?? ''] ?? [];
@@ -138,7 +373,7 @@ export const sellHouse = (state: GameState, playerId: string, tileID: number): b
   const tile = tileState[tileID];
   const player = state.players[playerId];
   if (!player || !owned || owned.id !== playerId) return false;
-  if (!tile || tile.tileType !== 'normal' || !tile.houseCost || owned.houses <= 0) return false;
+  if (!tile || !['normal', 'bookmaker'].includes(tile.tileType) || !tile.houseCost || owned.houses <= 0) return false;
   const group = colorGroups[tile.color ?? ''] ?? [];
   // Even selling: only remove from a tile currently at the group's maximum.
   const maxHouses = Math.max(...group.map((t) => state.boardState.ownedProps[t]?.houses ?? 0));

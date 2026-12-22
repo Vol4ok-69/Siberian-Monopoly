@@ -11,12 +11,23 @@ export {
   ownsFullGroup,
   getRentRecipient,
   streetRent,
+  carRent,
+  gamedevRent,
+  getBookmakerBet,
+  resolveBookmakerBet,
+  resolveBookmakerTimeout,
+  type BookmakerBetResult,
   buildHouse,
   sellHouse,
   mortgageProperty,
   unmortgageProperty,
 } from './property';
-export { startAuction, finalizeAuction } from './auction';
+export {
+  startAuction,
+  placeAuctionBid,
+  passAuctionBid,
+  finalizeAuction,
+} from './auction';
 export {
   checkOwned, applyCard, resolveTile, handleJailRoll,
 } from './tiles';

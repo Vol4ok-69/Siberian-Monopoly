@@ -9,6 +9,7 @@ import type {
   OfferOnProp,
   OfferResult,
   Offer,
+  TurnTimerSetting,
 } from './types';
 
 export interface ServerToClientEvents {
@@ -18,9 +19,14 @@ export interface ServerToClientEvents {
   'offer accepted': (info: OfferResult) => void;
 }
 
+export interface BookmakerBetPayload {
+  targetSum: number; // 2..12
+}
+
 export interface ClientToServerEvents {
   'new player': (name: string, roomId: string) => void;
-  'start game': (payload: string) => void;
+  'start game': (payload?: string | { turnDuration?: TurnTimerSetting }) => void;
+  'set turn timer': (duration: TurnTimerSetting) => void;
   'send chat': (message: string) => void;
   // The server rolls the dice, moves the player, and resolves the tile it lands
   // on — clients no longer generate dice or drive movement (anti-cheat).
@@ -42,9 +48,11 @@ export interface ClientToServerEvents {
   'use jail card': () => void;
   // The current player declined to buy the tile they landed on — auction it.
   'decline property': () => void;
-  // Auction participation (any active player).
-  'place bid': (amount: number) => void;
+  // Auction participation (current turn player in sequential auction).
+  'place bid': () => void;
   'pass bid': () => void;
+  // Mandatory bet at a bookmaker (predicting dice sum 2..12).
+  'bookmaker bet': (payload: BookmakerBetPayload) => void;
 }
 
 // Inter-server events (unused here) + per-socket data placeholder.

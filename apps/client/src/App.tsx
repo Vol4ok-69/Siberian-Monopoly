@@ -32,8 +32,9 @@ const socketFunctions: SocketFunctions = {
   payBail: () => socket.emit('pay bail'),
   useJailCard: () => socket.emit('use jail card'),
   declineProperty: () => socket.emit('decline property'),
-  placeBid: (amount) => socket.emit('place bid', amount),
+  placeBid: () => socket.emit('place bid'),
   passBid: () => socket.emit('pass bid'),
+  placeBookmakerBet: (targetSum) => socket.emit('bookmaker bet', { targetSum }),
 };
 
 const initialState: GameState = {

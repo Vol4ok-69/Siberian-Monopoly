@@ -589,6 +589,29 @@ export const colorGroups: Record<string, number[]> = {
   blue: [37, 39],
 };
 
+// Central configuration of bookmaker mandatory bet tiers.
+// Single source of truth for both server-side calculation and client-side card rendering.
+export interface BookmakerBetConfig {
+  base: number;
+  monopoly: number;
+  houseTiers: number[];
+}
+
+export const BOOKMAKER_BET_CONFIG: BookmakerBetConfig = {
+  base: 20,
+  monopoly: 40,
+  houseTiers: [50, 100, 180, 250, 400],
+};
+
+// Calculate bookmaker bet amount based on monopoly ownership and house level
+export const calculateBookmakerBet = (hasMonopoly: boolean, houses: number): number => {
+  if (houses <= 0) {
+    return hasMonopoly ? BOOKMAKER_BET_CONFIG.monopoly : BOOKMAKER_BET_CONFIG.base;
+  }
+  const index = Math.min(houses, 5) - 1;
+  return BOOKMAKER_BET_CONFIG.houseTiers[index] ?? BOOKMAKER_BET_CONFIG.base;
+};
+
 export const carTiles = [5, 15, 25, 35];
 export const gamedevTiles = [12, 28];
 export const chanceTiles = [2, 7, 17, 22, 33, 38];

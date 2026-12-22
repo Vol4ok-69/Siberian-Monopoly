@@ -122,6 +122,12 @@ export interface CurrentPlayer {
 
 export interface TurnInfo {
   canBuyProp?: boolean;
+  // A mandatory bet must be placed at a bookmaker before the turn can advance.
+  pendingBookmakerBet?: boolean;
+  // Fixed server dice roll for the active pending bookmaker bet (prevents re-rolling on retry).
+  bookmakerDiceRoll?: DiceValue;
+  // Fixed target sum chosen on the first attempt for the active pending bookmaker bet.
+  bookmakerTargetSum?: number;
 }
 
 // A live auction for a property the current player declined to buy. Any active
@@ -130,14 +136,17 @@ export interface Auction {
   tileID: number;
   tileName: string;
   price: number;
+  // Starting price (80% of nominal price).
+  startingPrice?: number;
   highestBid: number;
   highestBidder: string | null;
   highestBidderName: string | null;
-  // Player ids taking part in the auction (only removed if they disconnect).
+  // Player ids taking part in the auction (active participants who have not passed).
   active: string[];
-  // Player ids who have declined to bid since the last bid. Cleared whenever a
-  // new bid is placed, so a fresh bid re-opens the floor to everyone.
+  // Player ids who have permanently declined / passed in this auction.
   passed: string[];
+  // Current player whose turn it is to act (bid or pass).
+  currentTurn: string | null;
   // Seconds remaining before the auction resolves.
   timer: number;
 }
@@ -157,7 +166,11 @@ export interface BoardState {
   auction: Auction | null;
   // Accumulated fund for the "Rest" tile ("Кубышка").
   restFund: number;
+  // Current party turn duration in seconds (0 = off, 30, 60, 90, 120). Default is 90.
+  turnDuration?: number;
 }
+
+export type TurnTimerSetting = 0 | 30 | 60 | 90 | 120;
 
 export interface GameState {
   boardState: BoardState;

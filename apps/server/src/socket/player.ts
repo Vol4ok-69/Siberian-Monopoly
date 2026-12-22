@@ -28,6 +28,9 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
 
     const newName = sanitizeName(rawName) || 'Player';
     if (!state.boardState.gameStarted) {
+      if (!room.hostId) {
+        room.hostId = id;
+      }
       state.players[id] = {
         name: newName,
         currentTile: 0,
@@ -69,9 +72,13 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       delete state.boardState.finishedPlayers[socket.id];
     }
     state.boardState.players = Object.keys(state.players);
+    if (room.hostId === socket.id) {
+      room.hostId = state.boardState.players[0];
+    }
 
     // Drop the room entirely once no players remain.
     if (state.boardState.players.length === 0) {
+      if (room.turnTimer) clearInterval(room.turnTimer);
       if (room.auctionTimer) clearInterval(room.auctionTimer);
       deleteRoom(room.id);
       return;

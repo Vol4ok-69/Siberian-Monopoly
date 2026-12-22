@@ -6,6 +6,9 @@ export {
   chanceTiles,
   taxTiles,
   cornerTiles,
+  BOOKMAKER_BET_CONFIG,
+  calculateBookmakerBet,
+  type BookmakerBetConfig,
 } from './tileState';
 export { default as chestCards } from './chestCards';
 export { default as chanceCards } from './chanceCards';

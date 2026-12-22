@@ -6,19 +6,64 @@ import {
   resolveTile,
   handleJailRoll,
   buyProperty,
+  resolveBookmakerBet,
 } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import { startTurnTimer, syncTurnTimer } from './auction';
+import type { TurnTimerSetting } from '@monopoly/shared';
 
 export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
-  // Start the game.
-  socket.on('start game', () => {
+  // Set party turn timer duration (host-only).
+  socket.on('set turn timer', (duration: TurnTimerSetting) => {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
+    if (room.hostId !== socket.id) return;
+    if (![0, 30, 60, 90, 120].includes(duration)) return;
+    room.turnDuration = duration;
+    room.state.boardState.turnDuration = duration;
+    if (room.state.boardState.gameStarted && !room.state.boardState.auction) {
+      startTurnTimer(io, room);
+    }
+    io.to(room.id).emit('update', room.state);
+  });
+
+  // Start the game with optional party settings (host-only).
+  socket.on('start game', (payload?: string | { turnDuration?: TurnTimerSetting }) => {
+    const room = getRoom(socket.data.roomId);
+    if (!room) return;
+    if (room.hostId !== socket.id) return;
     const { state } = room;
+
+    if (payload && typeof payload === 'object' && typeof payload.turnDuration === 'number') {
+      const dur = payload.turnDuration;
+      if ([0, 30, 60, 90, 120].includes(dur)) {
+        room.turnDuration = dur;
+        state.boardState.turnDuration = dur;
+      }
+    } else if (typeof payload === 'string') {
+      try {
+        const parsed: unknown = JSON.parse(payload);
+        if (typeof parsed === 'object' && parsed !== null && 'turnDuration' in parsed) {
+          const rawDuration = (parsed as Record<string, unknown>).turnDuration;
+          if (typeof rawDuration === 'number' && [0, 30, 60, 90, 120].includes(rawDuration)) {
+            room.turnDuration = rawDuration;
+            state.boardState.turnDuration = rawDuration;
+          }
+        }
+      } catch {
+        const num = Number(payload);
+        if ([0, 30, 60, 90, 120].includes(num)) {
+          room.turnDuration = num;
+          state.boardState.turnDuration = num;
+        }
+      }
+    }
+
     state.boardState.gameStarted = true;
     sendToLog(state, 'The Game has started!!! Good luck players!');
     nextTurn(state);
+    startTurnTimer(io, room);
     io.to(room.id).emit('update', state);
   });
 
@@ -30,17 +75,19 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const { state } = room;
     const { id } = socket;
     const player = state.players[id];
-    // Authority guards: game running, sender's turn, and not already rolled.
+    // Authority guards: game running, sender's turn, not already rolled, not blocked on pending action.
     if (!player) return;
-    if (!state.boardState.gameStarted) return;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
     if (state.boardState.currentPlayer.id !== id) return;
     if (state.boardState.currentPlayer.hasMoved) return;
+    if (state.turnInfo.pendingBookmakerBet) return;
 
     const dice = rollDice();
     const diceResult = dice.dice1 + dice.dice2;
 
     if (player.isJail) {
       handleJailRoll(state, id, dice);
+      syncTurnTimer(io, room);
       io.to(room.id).emit('update', state);
       return;
     }
@@ -50,6 +97,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     sendToLog(state, `${player.name} rolled ${diceResult}!`);
     movePlayer(state, id, diceResult);
     resolveTile(state, id, diceResult);
+    syncTurnTimer(io, room);
     io.to(room.id).emit('update', state);
   });
 
@@ -62,11 +110,29 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const player = state.players[socket.id];
     if (!player) return;
     if (state.boardState.currentPlayer.id !== socket.id) return;
+    if (state.turnInfo.pendingBookmakerBet) return;
     const result = buyProperty(state, socket.id);
     if (!result.success) {
       io.to(room.id).emit('update', state);
       return;
     }
+    syncTurnTimer(io, room);
+    io.to(room.id).emit('update', state);
+  });
+
+  // Mandatory bet at a bookmaker (predicting dice sum 2..12).
+  socket.on('bookmaker bet', (payload) => {
+    const room = getRoom(socket.data.roomId);
+    if (!room) return;
+    const { state } = room;
+    const { id } = socket;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
+    if (state.boardState.currentPlayer.id !== id) return;
+    if (!state.turnInfo.pendingBookmakerBet) return;
+    if (!payload || typeof payload.targetSum !== 'number') return;
+    const result = resolveBookmakerBet(state, id, payload.targetSum);
+    if (!result.success) return;
+    syncTurnTimer(io, room);
     io.to(room.id).emit('update', state);
   });
 }
