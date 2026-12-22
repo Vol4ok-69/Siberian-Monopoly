@@ -61,19 +61,11 @@ export default function Log() {
 
   return (
     <section className="center__room">
-      <div style={{ display: 'flex', gap: '4px', padding: '4px 6px 0 6px' }}>
+      <div className="center__tabs">
         <button
           type="button"
           onClick={() => setTab('log')}
-          style={{
-            flex: 1,
-            padding: '4px 6px',
-            borderRadius: '4px 4px 0 0',
-            border: '1px solid #ccc',
-            background: tab === 'log' ? '#fff' : '#e9e9e9',
-            fontWeight: tab === 'log' ? 'bold' : 'normal',
-            cursor: 'pointer',
-          }}
+          className={`center__tab${tab === 'log' ? ' center__tab--active' : ''}`}
         >
           Журнал
         </button>
@@ -83,15 +75,7 @@ export default function Log() {
             setTab('chat');
             setUnreadChat(0);
           }}
-          style={{
-            flex: 1,
-            padding: '4px 6px',
-            borderRadius: '4px 4px 0 0',
-            border: '1px solid #ccc',
-            background: tab === 'chat' ? '#fff' : '#e9e9e9',
-            fontWeight: tab === 'chat' ? 'bold' : 'normal',
-            cursor: 'pointer',
-          }}
+          className={`center__tab${tab === 'chat' ? ' center__tab--active' : ''}`}
         >
           {unreadChat > 0 ? `Чат (${unreadChat})` : 'Чат'}
         </button>
@@ -111,7 +95,7 @@ export default function Log() {
             />
           ))
         ) : mergedChat.length === 0 ? (
-          <p style={{ color: '#888', fontStyle: 'italic' }}>Сообщений пока нет</p>
+          <p className="center__chat--empty">Сообщений пока нет</p>
         ) : (
           mergedChat.map((m) => (
             <motion.p
@@ -119,11 +103,13 @@ export default function Log() {
               initial={reduced ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
-              style={m.isWhisper ? { background: '#f3e5f5', padding: '2px 5px', borderRadius: '4px' } : undefined}
+              className={m.isWhisper ? 'center__chat--whisper' : undefined}
             >
-              {m.isWhisper ? <strong style={{ color: '#6a1b9a', marginRight: '4px' }}>[ЛС]</strong> : null}
-              <span style={{ color: m.senderColor, fontWeight: 'bold' }}>{m.senderName}</span>
-              {m.isWhisper && m.recipientName ? <span style={{ color: '#6a1b9a' }}>{` → ${m.recipientName}`}</span> : null}
+              {m.isWhisper ? <strong className="center__chat--whisper-badge">[ЛС]</strong> : null}
+              <span className="center__chat--sender" style={{ color: m.senderColor }}>{m.senderName}</span>
+              {m.isWhisper && m.recipientName ? (
+                <span className="center__chat--whisper-recipient">{` → ${m.recipientName}`}</span>
+              ) : null}
               {': '}
               <span>{m.text}</span>
             </motion.p>
@@ -132,12 +118,12 @@ export default function Log() {
       </section>
 
       <section className="center__chat">
-        <form className="center__chat--form" onSubmit={handleSubmit} style={{ gap: '4px' }}>
+        <form className="center__chat--form center__chat--form-spaced" onSubmit={handleSubmit}>
           <select
             value={recipientId}
             onChange={(e) => setRecipientId(e.target.value)}
             aria-label="Получатель сообщения"
-            style={{ maxWidth: '90px', fontSize: '12px' }}
+            className="center__chat--recipient"
           >
             <option value="all">Всем</option>
             {otherPlayers.map(([id, p]) => (

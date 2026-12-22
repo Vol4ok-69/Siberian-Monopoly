@@ -1,179 +1,90 @@
-# Monopoly Websockets
+# Siberian-Monopoly (v2.6)
 
-[![Live demo](https://img.shields.io/badge/▶_Live_demo-monopoly.michalik.no-2ea44f?style=for-the-badge)](https://monopoly.michalik.no)
+Локальная многопользовательская настольная игра в браузере с сервер-авторитарной экономикой, изолированными комнатами и русскоязычным интерфейсом.
 
-[![CI](https://github.com/terragady/monopoly-websockets/actions/workflows/ci.yml/badge.svg)](https://github.com/terragady/monopoly-websockets/actions/workflows/ci.yml)
-![GitHub top language](https://img.shields.io/github/languages/top/terragady/monopoly-websockets)
-![GitHub repo size](https://img.shields.io/github/repo-size/terragady/monopoly-websockets)
-![GitHub last commit](https://img.shields.io/github/last-commit/terragady/monopoly-websockets)
-![License](https://img.shields.io/github/license/terragady/monopoly-websockets)
+> Форк и глубокая переработка оригинального проекта **[monopoly-websockets](https://github.com/terragady/monopoly-websockets)** (автор: terragady, лицензия MIT).
 
-![TypeScript](https://img.shields.io/github/package-json/dependency-version/terragady/monopoly-websockets/dev/typescript?logo=typescript&logoColor=white&label=TypeScript)
-![React](https://img.shields.io/github/package-json/dependency-version/terragady/monopoly-websockets/react?filename=apps%2Fclient%2Fpackage.json&logo=react&logoColor=61DAFB&label=React)
-![Vite](https://img.shields.io/github/package-json/dependency-version/terragady/monopoly-websockets/dev/vite?filename=apps%2Fclient%2Fpackage.json&logo=vite&logoColor=white&label=Vite)
-![Socket.IO](https://img.shields.io/github/package-json/dependency-version/terragady/monopoly-websockets/socket.io?filename=apps%2Fserver%2Fpackage.json&logo=socketdotio&logoColor=white&label=Socket.IO)
-![Express](https://img.shields.io/github/package-json/dependency-version/terragady/monopoly-websockets/express?filename=apps%2Fserver%2Fpackage.json&logo=express&logoColor=white&label=Express)
-![pnpm](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fterragady%2Fmonopoly-websockets%2Fmain%2Fpackage.json&query=%24.packageManager&logo=pnpm&logoColor=white&label=pnpm&color=F69220)
-![Node](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fterragady%2Fmonopoly-websockets%2Fmain%2Fpackage.json&query=%24.engines.node&logo=nodedotjs&logoColor=white&label=Node&color=5FA04E)
+## Стек
 
-Real-time multiplayer Monopoly you can play in the browser with friends over a
-shared room code.
+- **Монорепозиторий:** `pnpm 11` workspaces (`packages/shared`, `apps/server`, `apps/client`)
+- **Runtime / язык:** `Node.js 24`, `TypeScript 6`
+- **Сервер:** `Express 5`, `Socket.IO 4`, `tsx` (состояние комнат хранится в памяти)
+- **Клиент:** `React 19`, `Vite 8`, `Framer Motion 13`
+- **Тесты и качество:** `Vitest`, `ESLint 10`, `tsc --noEmit`
+- **Контейнеризация:** multi-stage `Dockerfile` (`node:24-alpine`)
 
-**▶ Play it live at [monopoly.michalik.no](https://monopoly.michalik.no)** — grab a
-room code and share it with friends.
+## Ключевые механики (спецификация v2.6)
 
-This started life as a small 2020 hobby project and has since been **rewritten from
-the ground up**: the original single-file Express + Create React App codebase (one
-global game, all logic on the client, easily cheated) is now a typed pnpm monorepo
-with an **authoritative game server**, **isolated game rooms**, sanitised chat, and
-an animated, polished UI. See [What changed in the rewrite](#what-changed-in-the-rewrite).
+- **Единый источник данных поля (`packages/shared/src/tileState.ts`):** 40 клеток (7 обычных отраслей + спец. отрасли, налоги, «Шанс», «Тюрьма», «Отдых», «Старт»).
+- **Специальные компании:**
+  - *Букмекеры* (7 состояний ставки, строительство филиалов/ШК, выплата `2×` при угаданной сумме, прямой перевод владельцу даже в тюрьме).
+  - *Автомобили* (`$25 / $50 / $100 / $200`).
+  - *Геймдев* (`10× / 25×` суммы кубиков).
+- **Строительство и залог:** равномерная застройка отрасли, `100%` возврат стоимости при продаже филиалов/ШК, залог `50%`, выкуп `60%`.
+- **Последовательный аукцион:** стартовая цена `80%`, шаг `+$100`, исключение отказавшегося игрока, общий таймер хода партии.
+- **Клетка «Отдых» и фонд «Кубышка» (`restFund`):** 4 действия (Кубышка, Казино, 2-шаговый Портал, Срочный выкуп `150%`). Подоходный налог (`$200`), налог на роскошь (`10%` от активов), тюремный залог (`$50`) и штрафы «Шанс» пополняют `restFund`.
+- **Банковский кредит:** 5 сроков, автосписание в начале хода, досрочное погашение, блокировка лишних трат при задолженности.
+- **Сделки, долги и банкротство:** `TradePanel` (макс. 3 предложения в ход, 1 counter-offer с таймером `30 с`), единая машина урегулирования долгов `DEBT_RESOLUTION`, откуп имуществом и банкротство.
+- **Колода «Шанс»:** 24 карточки с поддержкой `passStartIfWrapped`, `resolveLandingTile`, капремонта и открытия `DEBT_RESOLUTION` при нехватке средств (включая `payEachPlayer` / `collectFromEachPlayer`).
+- **Дубли и Тюрьма:** 1–2-й дубль даёт повторный бросок (сгорает при тюрьме или `skip_turn`), 3-й отправляет в тюрьму; выход из тюрьмы (дубль, 3-я попытка со штрафом `$50`, залог или карта) полностью отрабатывает целевую клетку.
+- **10 редких особенностей отраслей** (только для гостей, без рекурсии).
+- **11 глобальных событий** (запускаются каждые 10 полных раундов, вкл. Кибератаку до `$300`).
+- **Дефляция / ускорение партии:** 9 ступеней по времени (`Старт`: `$400 → $0`, сгорающий налог на аренду: `0% → 95%`, предупреждение за `60 с`).
+- **Сессионный реконнект** по `sessionToken` (не утекает в `GameState`) + `debtGraceTimer` (`120 с`) против soft-lock при отключении должника.
+- **Раздельный «Журнал / Чат» и приватные ЛС (`whisper`)**, которые не попадают в `GameState` и рендерятся безопасным текстом без `dangerouslySetInnerHTML`.
 
-Everything that happens is written to the in-game log / chat — keep an eye on it!
+## Локальный запуск
 
-![Monopoly Websockets game board](./docs/screenshot.png)
-
-## What changed in the rewrite
-
-| Then (2020) | Now |
-| --- | --- |
-| Create React App + single `server.js` | pnpm monorepo — `apps/server`, `apps/client`, `packages/shared` |
-| Plain JavaScript | End-to-end **TypeScript**, incl. typed Socket.IO event contracts |
-| One global game for everyone | **Isolated rooms** — share a code to play together |
-| Client decided dice, money & moves (cheatable) | **Server-authoritative** dice, movement, rent and turn order |
-| Chat rendered raw HTML (XSS) | Chat + names sanitised |
-| Chance drew from the Community Chest deck | Separate, expanded **Chance / Community Chest** decks |
-| Static board, instant token jumps | **Animated** 3D dice, tile-by-tile token movement, card flips, modal prompts |
-| Committed build output, mixed yarn/npm lockfiles | Clean workspace, single pnpm lockfile, Docker + Render deploy configs |
-
-## Tech stack
-
-- **Monorepo:** pnpm workspaces — `apps/server`, `apps/client`, `packages/shared`.
-- **Server:** Express + Socket.IO (TypeScript, run directly with `tsx`). Game state
-  lives in memory, one independent game per room.
-- **Client:** React 19 + Vite (TypeScript).
-- **Shared:** board data, card decks, and the end-to-end typed Socket.IO event
-  contracts imported by both sides via `@monopoly/shared`.
-
-Front-end ⇄ back-end communication is over WebSockets. State changes are applied on
-the server and pushed to every client in the room, so all players see the same board.
-
-## Getting started
-
-Requires **Node 24 (LTS)** and **pnpm** (via `corepack enable`).
+Требуется **Node.js 24+** и **pnpm 11** (`corepack enable`).
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-`pnpm dev` runs both apps in parallel:
+- Клиент (Vite): `http://localhost:5173` (проксирует `/socket.io` на сервер; `host: '0.0.0.0'` включён для доступа из локальной сети)
+- Сервер: `http://localhost:8080`
 
-- server on `http://localhost:8080`
-- client on `http://localhost:5173` (Vite proxies `/socket.io` to the server)
-
-Open `http://localhost:5173`, enter a name and a **room code** (leave it blank to join
-the default `LOBBY` room), and share the code with friends to play together. Open a
-second tab / browser to add another player.
-
-### Useful scripts
+## Команды разработки и проверки
 
 ```bash
-pnpm dev         # run server + client together
-pnpm build       # build the client bundle
-pnpm start       # start the server (serves the built client in production)
-pnpm typecheck   # tsc --noEmit across all packages
-pnpm lint        # eslint across the repo
+pnpm dev           # параллельный запуск сервера и клиента
+pnpm -r typecheck  # проверка типов во всех пакетах (shared, server, client)
+pnpm -r test       # прогон всех unit- и Socket.IO-тестов (Vitest)
+pnpm lint          # ESLint по всему репозиторию
+pnpm build         # production-сборка клиента (@monopoly/client)
+pnpm start         # запуск сервера (раздаёт собранный клиент из apps/client/dist)
 ```
 
-## Environment variables
-
-| Variable      | Where   | Default                     | Notes                                              |
-| ------------- | ------- | --------------------------- | -------------------------------------------------- |
-| `PORT`        | server  | `8080`                      | Port the server listens on.                        |
-| `NODE_ENV`    | server  | –                           | Set to `production` to serve the built client.     |
-| `CORS_ORIGIN` | server  | Vite origin (dev)           | Allowed origin; in prod it reflects same-origin.   |
-| `CLIENT_DIST` | server  | `apps/client/dist`          | Override the static client directory if needed.    |
-
-## Deployment
-
-The Node server serves the built client from the same origin (no separate CORS
-config needed), so the whole app ships as a **single service**.
-
-### Render (Blueprint)
-
-A [`render.yaml`](./render.yaml) blueprint is included (single free web service).
-In the Render dashboard: **New → Blueprint**, point it at this repo, and deploy.
-It runs:
+## Запуск по локальной сети (Docker / LAN)
 
 ```bash
-# build
-corepack enable && pnpm install --frozen-lockfile && pnpm --filter @monopoly/client build
-# start
-pnpm --filter @monopoly/server start
+docker build -t siberian-monopoly .
+docker run --rm -p 8080:8080 --name siberian-monopoly siberian-monopoly
 ```
 
-Health check path is `/healthz`. Expect a one-time cold start on the free plan.
+Чтобы друзья в вашей Wi-Fi/LAN сети смогли подключиться:
 
-### Docker / Cloud Run
+1. Узнайте локальный IPv4-адрес хост-машины (в Windows PowerShell / CMD):
+   ```powershell
+   ipconfig
+   ```
+   Ищите строку `IPv4 Address` (например, `192.168.1.42`).
+2. Разрешите входящие подключения на порт `8080` в брандмауэре Windows (PowerShell от администратора):
+   ```powershell
+   New-NetFirewallRule -DisplayName "Siberian-Monopoly LAN 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow
+   ```
+3. Откройте на устройствах игроков адрес `http://<ваш-IPv4>:8080` (например, `http://192.168.1.42:8080`) и войдите в одну комнату по общему коду.
 
-A multi-stage [`Dockerfile`](./Dockerfile) builds the client and runs the server.
+## Переменные окружения
 
-```bash
-docker build -t monopoly-websockets .
-docker run -p 8080:8080 -e NODE_ENV=production monopoly-websockets
-# → http://localhost:8080
-```
+| Переменная | Где | По умолчанию | Описание |
+|---|---|---|---|
+| `PORT` | server | `8080` | Порт HTTP/Socket.IO сервера. |
+| `NODE_ENV` | server | — | При `production` сервер раздаёт собранный клиент. |
+| `CORS_ORIGIN` | server | origin Vite | Разрешённый origin для CORS в dev-режиме. |
+| `CLIENT_DIST` | server | `apps/client/dist` | Путь к каталогу со статикой клиента. |
 
-Deploy the same image to Cloud Run (keep it cheap with a single instance):
+## Благодарности и лицензия
 
-```bash
-gcloud run deploy monopoly-websockets \
-  --source . \
-  --region europe-west1 \
-  --allow-unauthenticated \
-  --max-instances=1
-```
-
-> Cloud Run bills per request/CPU; `--max-instances=1` plus a budget alert keeps a
-> hobby deploy from surprising you.
-
-## Gameplay FAQ
-
-**How do I chat with other players?** There's a chat in the log panel — use it.
-
-**Can spectators join?** Yes. Anyone who joins a room after its game has started
-joins as a spectator (and can still chat).
-
-**How do I trade?**
-- *Private sale:* click another player's property and submit an offer. The owner has
-  20 seconds to accept or decline, and you're notified of their decision.
-- *Open market:* click your own property, choose **Sell**, and set a price. Any player
-  in the room can then buy it; you can also pull it back off the market.
-
-**What happens when I go bankrupt?** You're out, and your properties return to the open
-market — but you can keep spectating and chatting.
-
-**How do I win?** Be the last player who isn't bankrupt.
-
-## Roadmap
-
-- [x] pnpm monorepo + Vite + full TypeScript conversion
-- [x] Server-authoritative state pushed to all clients
-- [x] Server-side validation (reject out-of-turn / unaffordable / not-owner actions)
-- [x] Isolated game rooms (share a room code to play together)
-- [x] Chat input sanitisation (no HTML injection)
-- [x] Separate, expanded Chance / Community Chest decks
-- [x] Animated 3D dice, tile-by-tile token movement, card flips and modal prompts
-- [x] Building houses / hotels and the rent tiers they unlock
-- [x] Colour-group monopoly rent bonus (owning a full set)
-- [x] Mortgaging properties for cash
-- [x] Auctions when a player declines to buy an unowned tile
-- [x] "Get out of jail free" card and paying $50 to leave jail
-- [x] Property trading (private offers and an open market)
-- [x] A dedicated win screen
-
-Ideas for later:
-
-- [ ] Doubles rules: roll again after a double, and go to jail on three doubles in a row
-- [ ] Persist games so they survive a server restart (state is in-memory only)
-- [ ] Reconnect to your seat after a dropped connection (you're currently removed on disconnect)
+Основано на оригинальном проекте **[monopoly-websockets](https://github.com/terragady/monopoly-websockets)** (MIT License).

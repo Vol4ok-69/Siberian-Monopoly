@@ -50,3 +50,57 @@ border-bottom: 1px dashed black;
   background: rgb(191, 234, 163, 0.25);
   color: black;
 }
+
+.center__tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px 6px 0 6px;
+}
+
+.center__tab {
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 4px 4px 0 0;
+  border: 1px solid #ccc;
+  background: #e9e9e9;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.center__tab--active {
+  background: #fff;
+  font-weight: bold;
+}
+
+.center__chat--empty {
+  color: #888;
+  font-style: italic;
+}
+
+.center__chat--whisper {
+  background: #f3e5f5;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.center__chat--whisper-badge {
+  color: #6a1b9a;
+  margin-right: 4px;
+}
+
+.center__chat--whisper-recipient {
+  color: #6a1b9a;
+}
+
+.center__chat--sender {
+  font-weight: bold;
+}
+
+.center__chat--form-spaced {
+  gap: 4px;
+}
+
+.center__chat--recipient {
+  max-width: 90px;
+  font-size: 12px;
+}
