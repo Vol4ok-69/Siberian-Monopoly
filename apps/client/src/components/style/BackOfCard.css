@@ -9,41 +9,76 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 190%;
-  height: 220%;
+  width: 215%;
+  min-height: 240%;
+  height: auto;
   text-align: center;
   border: 1px solid black;
   position: absolute;
-  top: -100%;
-  left: -45%;
+  top: 0;
+  left: -57.5%;
   z-index: 1;
   background: #ffffff;
-  padding-bottom: 0.5vmin;
+  padding-bottom: 0.6vmin;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .tile-back__tile__horizontal--top {
-  position: absolute;
   top: 0;
-  left: -45%;
+  bottom: auto;
+  left: -57.5%;
+  right: auto;
 }
 
 .tile-back__tile__vertical--right {
-  position: absolute;
   top: -60%;
-  left: -90%;
+  bottom: auto;
+  left: auto;
+  right: 0;
 }
 
 .tile-back__tile__horizontal--bottom {
-  position: absolute;
+  top: auto;
   bottom: 0;
-  left: -45%;
+  left: -57.5%;
+  right: auto;
 }
 
 .tile-back__tile__vertical--left {
-  position: absolute;
   top: -60%;
+  bottom: auto;
   left: 0;
+  right: auto;
+}
+
+/* Corner tiles stay strictly inside the board viewport. */
+.tile0 .Tile-back {
+  top: auto;
+  bottom: 0;
+  left: auto;
+  right: 0;
+}
+
+.tile10 .Tile-back {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: auto;
+}
+
+.tile20 .Tile-back {
+  top: 0;
+  bottom: auto;
+  left: 0;
+  right: auto;
+}
+
+.tile30 .Tile-back {
+  top: 0;
+  bottom: auto;
+  left: auto;
+  right: 0;
 }
 
 .Tile-back:hover {
@@ -57,12 +92,12 @@
   margin-top: 0.25vmin;
   font-weight: bold;
   width: 95%;
-  padding: 0.25vmin 0vmin;
+  padding: 0.3vmin 0.4vmin;
   background: rgb(255, 255, 255, 0.50);
-  line-height: 2vmin;
-  word-break: break-word;
-  white-space: nowrap;
-  font-size: 1.05vmin;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 1.3vmin;
 }
 
 .tile-back__logo {
@@ -77,10 +112,12 @@
 
 .tile-back__prices {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 1vmin;
+  gap: 0.25vmin 0.8vmin;
+  width: 95%;
   margin: 0.3vmin 0vmin;
-  font-size: 0.95vmin;
+  font-size: 1.15vmin;
   font-weight: 600;
 }
 
@@ -101,17 +138,22 @@
   text-align: left;
   display: flex;
   justify-content: space-between;
-  margin-bottom: 0.1vmin;
+  align-items: baseline;
+  gap: 0.5vmin;
+  margin-bottom: 0.15vmin;
 }
 
 .tile-back__details {
-  font-size: 0.88vmin;
+  font-size: 1.1vmin;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .tile-back__details--price {
-  font-size: 0.88vmin;
+  font-size: 1.1vmin;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tile-back__buttons {
@@ -131,13 +173,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 1.8vmin;
-  padding: 0.2vmin 0.4vmin;
+  min-height: 2.2vmin;
+  padding: 0.25vmin 0.4vmin;
   background: rgb(255, 255, 255, 0.50);
   border: 1px solid black;
   border-radius: 0.25vmin;
   color: black;
-  font-size: 0.95vmin;
+  font-size: 1.1vmin;
   line-height: 1.1;
   white-space: nowrap;
   cursor: pointer;
@@ -159,7 +201,7 @@
   padding: 0.15vmin 0;
   color: #b00020;
   font-weight: 700;
-  font-size: 0.95vmin;
+  font-size: 1.1vmin;
   letter-spacing: 0.1vmin;
   text-align: center;
   background: rgba(176, 0, 32, 0.12);
@@ -169,6 +211,6 @@
 
 .tile-back__houses {
   margin: 0.2vmin 0;
-  font-size: 1vmin;
+  font-size: 1.15vmin;
   text-align: center;
 }

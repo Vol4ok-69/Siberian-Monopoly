@@ -62,7 +62,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   })();
   const unmortgageTitle = canUnmortgage
     ? `Выкупить из залога за $${unmortgageCost}`
-    : `Выкуп стоит $${unmortgageCost} — недостаточно средств`;
+    : `Выкуп стоит $${unmortgageCost} - недостаточно средств`;
 
   useEffect(() => {
     if (Object.prototype.hasOwnProperty.call(state.boardState.ownedProps, id)) {
@@ -194,10 +194,37 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
       );
     }
 
+    if (tile.tileType === 'rest') {
+      return (
+        <section className="tile-back__details--wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '0.35vmin', padding: '0.2vmin 0.3vmin' }}>
+          <p className="tile-back__details"><strong>Выберите 1 из 4 действий:</strong></p>
+          <p className="tile-back__details"><strong>1. Кубышка</strong> - забрать весь фонд «Отдых» (налоги, залоги, штрафы «Шанса», аренда в тюрьме).</p>
+          <p className="tile-back__details"><strong>2. Казино ($100)</strong> - 1 кубик: 1 &gt; +$600, 2 &gt; +$400, 3 &gt; +$200, 4–6 &gt; проигрыш.</p>
+          <p className="tile-back__details"><strong>3. Портал</strong> - пул из 3–10 клеток (+$20 за каждую сверх 3), затем перенос на выбранную.</p>
+          <p className="tile-back__details"><strong>4. Срочный выкуп</strong> - продать свою компанию банку за 150% цены (заложенную - 150% от выкупа).</p>
+        </section>
+      );
+    }
+
+    if (tile.tileType === 'chance') {
+      return (
+        <section className="tile-back__details--wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '0.3vmin', padding: '0.2vmin 0.3vmin' }}>
+          <p className="tile-back__details"><strong>Колода «Шанс» (24 карты):</strong></p>
+          <p className="tile-back__details">• <strong>5</strong> бонусов от банка (+$75…+$200)</p>
+          <p className="tile-back__details">• <strong>2</strong> сбора с каждого игрока (+$25 / +$50)</p>
+          <p className="tile-back__details">• <strong>5</strong> штрафов в «Кубышку» (−$50…−$150)</p>
+          <p className="tile-back__details">• <strong>1</strong> выплата каждому игроку (−$50)</p>
+          <p className="tile-back__details">• <strong>1</strong> капремонт ($25/филиал, $75/ШК)</p>
+          <p className="tile-back__details">• <strong>8</strong> перемещений (с бонусом «Старт»)</p>
+          <p className="tile-back__details">• <strong>1</strong> в тюрьму • <strong>1</strong> выход из тюрьмы</p>
+        </section>
+      );
+    }
+
     if (tile.specialMechanic) {
       return (
         <section className="tile-back__details--wrapper" style={{ display: 'block', padding: '0.3vmin' }}>
-          <p className="tile-back__details" style={{ fontSize: '0.95vmin', lineHeight: '1.2' }}>{tile.specialMechanic}</p>
+          <p className="tile-back__details" style={{ fontSize: '1.15vmin', lineHeight: '1.25' }}>{tile.specialMechanic}</p>
         </section>
       );
     }
@@ -207,7 +234,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
 
   return (
     <motion.div
-      className="tile-back--container"
+      className={`tile-back--container tile${id}`}
       initial={reduced ? { opacity: 0 } : { rotateY: -90, opacity: 0 }}
       animate={reduced ? { opacity: 1 } : { rotateY: 0, opacity: 1 }}
       transition={reduced ? { duration: 0 } : { duration: 0.35, ease: 'easeOut' }}
@@ -226,13 +253,13 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
             {typeof tile.rent === 'number' && tile.tileType === 'normal' ? (
               <p className="tile-back__rent">{`Базовая аренда: $${tile.rent}`}</p>
             ) : null}
-            <p className="tile-back__mortgage-info" style={{ fontSize: '0.82vmin', color: '#555', margin: '0.1vmin 0' }}>
+            <p className="tile-back__mortgage-info" style={{ fontSize: '1.02vmin', color: '#555', margin: '0.1vmin 0' }}>
               {`Залог: +$${mortgageValue} | Выкуп: -$${unmortgageCost}`}
             </p>
           </section>
         ) : null}
         {tile.price ? (
-          <div className="tile-back__owner-status" style={{ fontSize: '0.9vmin', margin: '0.15vmin 0', fontWeight: 600 }}>
+          <div className="tile-back__owner-status" style={{ fontSize: '1.12vmin', margin: '0.15vmin 0', fontWeight: 600 }}>
             {ownership ? (
               <span style={{ color: state.boardState.ownedProps[id]?.color ?? '#222' }}>
                 {`Владелец: ${state.players[ownership]?.name ?? 'Игрок'}`}
