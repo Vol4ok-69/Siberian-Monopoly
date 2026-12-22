@@ -32,6 +32,7 @@ const makePlayer = (over: Partial<Player> = {}): Player => ({
   isJail: false,
   jailRounds: 0,
   getOutOfJailCards: 0,
+  activeLoan: null,
   ...over,
 });
 
@@ -253,9 +254,9 @@ describe('mortgageProperty / unmortgageProperty', () => {
     addPlayer(state, 'p1', { accountBalance: 100 });
     own(state, 6, 'p1', { mortgaged: true });
     unmortgageProperty(state, 'p1', 6);
-    // ceil((100 / 2) * 1.1) = ceil(55) = 55. Balance remaining: 100 - 55 = 45.
+    // ceil(100 * 0.60) = 60. Balance remaining: 100 - 60 = 40.
     expect(state.boardState.ownedProps[6].mortgaged).toBe(false);
-    expect(state.players.p1.accountBalance).toBe(45);
+    expect(state.players.p1.accountBalance).toBe(40);
   });
 
   it('will not lift a mortgage the player cannot afford', () => {
@@ -422,7 +423,8 @@ describe('resolveTile', () => {
     addPlayer(state, 'p2', { accountBalance: 1000 });
     state.boardState.currentPlayer.id = 'p1';
     resolveTile(state, 'p1', 0);
-    expect(state.players.p1.accountBalance).toBe(1000);
+    expect(state.players.p1.accountBalance).toBe(800);
+    expect(state.boardState.restFund).toBe(200);
     expect(state.boardState.currentPlayer.id).toBe('p2');
   });
 

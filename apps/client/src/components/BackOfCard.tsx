@@ -1,6 +1,6 @@
 import { useState, useContext, useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { tileState, colorGroups, BOOKMAKER_BET_CONFIG } from '@monopoly/shared';
+import { tileState, colorGroups, BOOKMAKER_BET_CONFIG, calculateUnmortgageCost } from '@monopoly/shared';
 import stateContext from '../internal';
 import sellPromptContext from '../sellPromptContext';
 import './style/BackOfCard.css';
@@ -33,7 +33,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const houses = owned?.houses ?? 0;
   const isMortgaged = !!owned?.mortgaged;
   const mortgageValue = tile?.mortgage ?? Math.floor((tile?.price ?? 0) / 2);
-  const unmortgageCost = Math.ceil(((tile?.price ?? 0) * 55) / 100);
+  const unmortgageCost = calculateUnmortgageCost(tile?.price ?? 0);
 
   const groupHasHouses = group ? group.some(t => (state.boardState.ownedProps[t]?.houses ?? 0) > 0) : false;
   const canBuild = isBuildable && ownsGroup && !groupHasMortgage && !isMortgaged

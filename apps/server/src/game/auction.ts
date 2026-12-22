@@ -1,4 +1,4 @@
-import { tileState, type GameState } from '@monopoly/shared';
+import { tileState, roundMoney, type GameState } from '@monopoly/shared';
 import { sendToLog } from './text';
 import { nextTurn } from './turn';
 
@@ -215,7 +215,7 @@ export const finalizeAuction = (state: GameState): void => {
   if (auction.highestBidder && auction.highestBid > 0 && state.players[auction.highestBidder]) {
     const winner = state.players[auction.highestBidder];
     if (winner.accountBalance >= auction.highestBid) {
-      winner.accountBalance -= auction.highestBid;
+      winner.accountBalance = roundMoney(winner.accountBalance - auction.highestBid);
       state.boardState.ownedProps[auction.tileID] = {
         id: auction.highestBidder,
         color: winner.color,

@@ -2,6 +2,8 @@ import {
   tileState,
   chestCards,
   chanceCards,
+  calculateLuxuryTax,
+  roundMoney,
   type GameCard,
   type GameState,
   type DiceValue,
@@ -50,15 +52,15 @@ export const applyCard = (state: GameState, playerId: string, card: GameCard): v
   const player = state.players[playerId];
   if (!player) return;
 
-  if (card.reward) player.accountBalance += card.reward;
-  if (card.penalty) player.accountBalance -= card.penalty;
+  if (card.reward) player.accountBalance = roundMoney(player.accountBalance + card.reward);
+  if (card.penalty) player.accountBalance = roundMoney(player.accountBalance - card.penalty);
 
   if (typeof card.collectFromEachPlayer === 'number') {
     const amount = card.collectFromEachPlayer;
     Object.keys(state.players).forEach((otherId) => {
       if (otherId === playerId) return;
-      state.players[otherId].accountBalance -= amount;
-      player.accountBalance += amount;
+      state.players[otherId].accountBalance = roundMoney(state.players[otherId].accountBalance - amount);
+      player.accountBalance = roundMoney(player.accountBalance + amount);
     });
   }
 
@@ -66,8 +68,8 @@ export const applyCard = (state: GameState, playerId: string, card: GameCard): v
     const amount = card.payEachPlayer;
     Object.keys(state.players).forEach((otherId) => {
       if (otherId === playerId) return;
-      state.players[otherId].accountBalance += amount;
-      player.accountBalance -= amount;
+      state.players[otherId].accountBalance = roundMoney(state.players[otherId].accountBalance + amount);
+      player.accountBalance = roundMoney(player.accountBalance - amount);
     });
   }
 
@@ -116,13 +118,13 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
           sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
           return;
         }
-        player.accountBalance -= rentDue;
+        player.accountBalance = roundMoney(player.accountBalance - rentDue);
         const recipient = getRentRecipient(state, currentTileOwner);
         if (recipient) {
-          recipient.accountBalance += rentDue;
+          recipient.accountBalance = roundMoney(recipient.accountBalance + rentDue);
           sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name}`);
         } else if (owner && owner.isJail) {
-          state.boardState.restFund += rentDue;
+          state.boardState.restFund = roundMoney(state.boardState.restFund + rentDue);
           sendToLog(state, `${playerName} paid rent $${rentDue}, but ${owner.name} is in jail (rent transferred to Rest fund).`);
         } else {
           sendToLog(state, `${playerName} paid rent $${rentDue}.`);
@@ -158,13 +160,13 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
           sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
           return;
         }
-        player.accountBalance -= rentDue;
+        player.accountBalance = roundMoney(player.accountBalance - rentDue);
         const recipient = getRentRecipient(state, currentTileOwner);
         if (recipient) {
-          recipient.accountBalance += rentDue;
+          recipient.accountBalance = roundMoney(recipient.accountBalance + rentDue);
           sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name} for ${tile.streetName}.`);
         } else if (owner && owner.isJail) {
-          state.boardState.restFund += rentDue;
+          state.boardState.restFund = roundMoney(state.boardState.restFund + rentDue);
           sendToLog(state, `${playerName} paid rent $${rentDue}, but ${owner.name} is in jail (rent transferred to Rest fund).`);
         } else {
           sendToLog(state, `${playerName} paid rent $${rentDue}.`);
@@ -185,22 +187,44 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
           sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
           return;
         }
-        player.accountBalance -= rentDue;
+        player.accountBalance = roundMoney(player.accountBalance - rentDue);
         const recipient = getRentRecipient(state, currentTileOwner);
         if (recipient) {
-          recipient.accountBalance += rentDue;
+          recipient.accountBalance = roundMoney(recipient.accountBalance + rentDue);
           sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name} for ${tile.streetName}.`);
         } else if (owner && owner.isJail) {
-          state.boardState.restFund += rentDue;
+          state.boardState.restFund = roundMoney(state.boardState.restFund + rentDue);
           sendToLog(state, `${playerName} paid rent $${rentDue}, but ${owner.name} is in jail (rent transferred to Rest fund).`);
         } else {
           sendToLog(state, `${playerName} paid rent $${rentDue}.`);
         }
       });
       break;
+    case 'tax': {
+      const taxAmount = typeof tile.taxPercent === 'number'
+        ? calculateLuxuryTax(state, playerId)
+        : (tile.taxAmount ?? rent);
+      if (taxAmount > 0 && player.accountBalance >= taxAmount) {
+        player.accountBalance = roundMoney(player.accountBalance - taxAmount);
+        state.boardState.restFund = roundMoney(state.boardState.restFund + taxAmount);
+        sendToLog(state, `${playerName} оплатил налог $${taxAmount} (${tile.streetName}) в фонд «Отдых».`);
+      } else if (taxAmount > 0) {
+        sendToLog(state, `${playerName} не хватает средств для оплаты налога $${taxAmount} (${tile.streetName}).`);
+      } else {
+        sendToLog(state, `${playerName} на клетке ${tile.streetName} — налог $0.`);
+      }
+      nextTurn(state);
+      break;
+    }
+    case 'rest': {
+      state.turnInfo.pendingRestAction = true;
+      delete state.turnInfo.portalPool;
+      sendToLog(state, `${playerName} остановился на клетке «Отдых». Выберите одно из 4 действий.`);
+      break;
+    }
     case 'expense': {
       const taxAmount = tile.taxAmount ?? rent;
-      player.accountBalance -= taxAmount;
+      player.accountBalance = roundMoney(player.accountBalance - taxAmount);
       sendToLog(state, `${playerName} paid ${taxAmount} in taxes.`);
       nextTurn(state);
       break;
@@ -223,8 +247,8 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
           }
         });
         const priceToPay = 25 * 2 ** (ownedRailroads - 1);
-        player.accountBalance -= priceToPay;
-        state.players[ownerId].accountBalance += priceToPay;
+        player.accountBalance = roundMoney(player.accountBalance - priceToPay);
+        state.players[ownerId].accountBalance = roundMoney(state.players[ownerId].accountBalance + priceToPay);
         if (ownedRailroads > 1) {
           sendToLog(state, `${playerName} have paid rent $${priceToPay} for ${ownedRailroads} owned railroads to ${state.players[ownerId].name}`);
         } else {
@@ -257,8 +281,8 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
           && state.boardState.ownedProps[28].id === ownerId,
         );
         const priceToPay = ownsBothUtilities ? diceResult * 10 : diceResult * 4;
-        player.accountBalance -= priceToPay;
-        state.players[ownerId].accountBalance += priceToPay;
+        player.accountBalance = roundMoney(player.accountBalance - priceToPay);
+        state.players[ownerId].accountBalance = roundMoney(state.players[ownerId].accountBalance + priceToPay);
         sendToLog(state, `${playerName} have paid rent $${priceToPay} to ${state.players[ownerId].name}`);
       });
       break;

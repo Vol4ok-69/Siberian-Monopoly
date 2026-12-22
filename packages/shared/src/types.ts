@@ -74,6 +74,18 @@ export interface GameCard {
   getOutOfJailFree?: boolean;
 }
 
+export type LoanTerm = 5 | 7 | 10 | 12 | 15;
+
+export interface PlayerLoan {
+  principal: number;
+  interestRate: number; // 7 | 10 | 16 | 23 | 33
+  totalRepayment: number;
+  remainingBalance: number;
+  term: LoanTerm;
+  remainingTurns: number;
+  paymentPerTurn: number;
+}
+
 export interface Player {
   name: string;
   currentTile: number;
@@ -83,6 +95,7 @@ export interface Player {
   jailRounds: number;
   // Number of "Get out of jail free" cards the player is holding.
   getOutOfJailCards: number;
+  activeLoan: PlayerLoan | null;
 }
 
 export interface FinishedPlayer {
@@ -128,6 +141,12 @@ export interface TurnInfo {
   bookmakerDiceRoll?: DiceValue;
   // Fixed target sum chosen on the first attempt for the active pending bookmaker bet.
   bookmakerTargetSum?: number;
+  // Player landed on Rest cell (#21 / index 20) and must choose 1 of 4 actions.
+  pendingRestAction?: boolean;
+  // Generated pool of unique tile indices for Portal step 2.
+  portalPool?: number[];
+  // Player cannot afford the scheduled loan payment at the start of their turn.
+  pendingLoanPayment?: boolean;
 }
 
 // A live auction for a property the current player declined to buy. Any active

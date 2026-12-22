@@ -10,6 +10,7 @@ import type {
   OfferResult,
   Offer,
   TurnTimerSetting,
+  LoanTerm,
 } from './types';
 
 export interface ServerToClientEvents {
@@ -22,6 +23,18 @@ export interface ServerToClientEvents {
 export interface BookmakerBetPayload {
   targetSum: number; // 2..12
 }
+
+export interface TakeLoanPayload {
+  amount: number;
+  term: LoanTerm;
+}
+
+export type RestActionPayload =
+  | { action: 'kubyshka' }
+  | { action: 'casino'; chosenNumbers: (1 | 2 | 3 | 4 | 5 | 6)[] }
+  | { action: 'portal_generate'; poolSize: number }
+  | { action: 'portal_select'; targetTileIndex: number }
+  | { action: 'buyout'; tileIndex: number };
 
 export interface ClientToServerEvents {
   'new player': (name: string, roomId: string) => void;
@@ -53,6 +66,11 @@ export interface ClientToServerEvents {
   'pass bid': () => void;
   // Mandatory bet at a bookmaker (predicting dice sum 2..12).
   'bookmaker bet': (payload: BookmakerBetPayload) => void;
+  // Banking credit system.
+  'take loan': (payload: TakeLoanPayload) => void;
+  'repay loan': () => void;
+  // Rest cell (#21) 4 mutually exclusive actions.
+  'rest action': (payload: RestActionPayload) => void;
 }
 
 // Inter-server events (unused here) + per-socket data placeholder.

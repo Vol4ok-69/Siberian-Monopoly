@@ -5,6 +5,8 @@ import type {
   SaleInfo,
   OfferInfo,
   Offer,
+  LoanTerm,
+  RestActionPayload,
   ClientToServerEvents,
   ServerToClientEvents,
 } from '@monopoly/shared';
@@ -34,6 +36,9 @@ export interface SocketFunctions {
   placeBid: () => void;
   passBid: () => void;
   placeBookmakerBet: (targetSum: number) => void;
+  restAction: (payload: RestActionPayload) => void;
+  takeLoan: (amount: number, term: LoanTerm) => void;
+  repayLoan: () => void;
 }
 
 export interface StateContextValue {

@@ -1,7 +1,8 @@
-import { tileState } from '@monopoly/shared';
-import { checkBalance, sendToLog } from '../game';
+import { tileState, roundMoney } from '@monopoly/shared';
+import { checkBalance, sendToLog, processLoanPayment } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
+import { syncTurnTimer } from './auction';
 
 export function registerTradingHandlers(io: AppServer, socket: AppSocket): void {
   // List a property on the open market.
@@ -52,18 +53,25 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     } = state.boardState.openMarket[tile];
     // Can't buy your own listing, and you must be able to afford it.
     if (seller === socket.id) return;
+    if (state.boardState.currentPlayer.id === socket.id && state.turnInfo.pendingLoanPayment) return;
     if (state.players[socket.id].accountBalance < price) {
       sendToLog(state, `${state.players[socket.id].name} can't afford ${tileName}.`);
       io.to(room.id).emit('update', state);
       return;
     }
     const buyerName = state.players[socket.id].name;
-    if (state.players[seller]) state.players[seller].accountBalance += price;
-    state.players[socket.id].accountBalance -= price;
+    if (state.players[seller]) state.players[seller].accountBalance = roundMoney(state.players[seller].accountBalance + price);
+    state.players[socket.id].accountBalance = roundMoney(state.players[socket.id].accountBalance - price);
     state.boardState.ownedProps[tile].id = socket.id;
     state.boardState.ownedProps[tile].color = state.players[socket.id].color;
     delete state.boardState.openMarket[tile];
     sendToLog(state, `${buyerName} has bought ${tileName} from ${sellerName}`);
+    if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === seller) {
+      processLoanPayment(state, seller, { silentOnInsufficient: true });
+      if (!state.turnInfo.pendingLoanPayment) {
+        syncTurnTimer(io, room);
+      }
+    }
     checkBalance(state, true);
     io.to(room.id).emit('update', state);
   });
@@ -77,6 +85,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     // The buyer is always the socket making the offer — never trust a
     // client-supplied playerId, which could be spoofed to impersonate someone.
     const buyerId = socket.id;
+    if (state.boardState.currentPlayer.id === buyerId && state.turnInfo.pendingLoanPayment) return;
     const buyerName = state.players[buyerId]?.name;
     const tileOwner = state.boardState.ownedProps[tileID]?.id;
     if (!buyerName || !tileOwner) return;
@@ -120,14 +129,20 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
       io.to(room.id).emit('update', state);
       return;
     }
-    state.players[ownerID].accountBalance += price;
-    state.players[playerId].accountBalance -= price;
+    state.players[ownerID].accountBalance = roundMoney(state.players[ownerID].accountBalance + price);
+    state.players[playerId].accountBalance = roundMoney(state.players[playerId].accountBalance - price);
     state.boardState.ownedProps[tileID].id = playerId;
     state.boardState.ownedProps[tileID].color = state.players[playerId].color;
     sendToLog(state, `${buyerName} privately bought ${tileName} from ${ownerName} for $${price}`);
     io.to(playerId).emit('offer accepted', { tileName, price, ownerName });
 
     if (state.boardState.openMarket[tileID]) delete state.boardState.openMarket[tileID];
+    if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === ownerID) {
+      processLoanPayment(state, ownerID, { silentOnInsufficient: true });
+      if (!state.turnInfo.pendingLoanPayment) {
+        syncTurnTimer(io, room);
+      }
+    }
     checkBalance(state, true);
     io.to(room.id).emit('update', state);
   });

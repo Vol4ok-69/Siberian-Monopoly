@@ -10,6 +10,8 @@ import SellPrompts from './dashboard/SellPrompts';
 import IncomingOffers from './dashboard/IncomingOffers';
 import AuctionPanel from './dashboard/AuctionPanel';
 import BookmakerPrompt from './dashboard/BookmakerPrompt';
+import RestPanel from './dashboard/RestPanel';
+import CreditPanel from './dashboard/CreditPanel';
 import WinnerBanner from './dashboard/WinnerBanner';
 
 export default function Dashboard() {
@@ -50,6 +52,8 @@ export default function Dashboard() {
           <JailPanel />
           <BuyPrompt tokenArrived={tokenArrived} />
           <BookmakerPrompt />
+          <RestPanel />
+          <CreditPanel />
           <SellPrompts />
           <IncomingOffers />
           <AuctionPanel />

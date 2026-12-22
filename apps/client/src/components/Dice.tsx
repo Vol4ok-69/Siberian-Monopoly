@@ -76,7 +76,12 @@ export default function Dice() {
   // The server owns the dice now: rolling, movement and tile resolution all
   // happen server-side, so the client only asks to roll on its turn.
   const isMyTurn = state.boardState.currentPlayer.id === playerId;
-  const canRoll = isMyTurn && !state.boardState.currentPlayer.hasMoved && tokensSettled;
+  const hasPendingBlock = Boolean(
+    state.turnInfo.pendingBookmakerBet
+    || state.turnInfo.pendingRestAction
+    || state.turnInfo.pendingLoanPayment,
+  );
+  const canRoll = isMyTurn && !state.boardState.currentPlayer.hasMoved && tokensSettled && !hasPendingBlock;
 
   const dice = state.boardState.diceValue;
   const first = dice.dice1;

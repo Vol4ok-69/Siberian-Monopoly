@@ -81,6 +81,8 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (state.boardState.currentPlayer.id !== id) return;
     if (state.boardState.currentPlayer.hasMoved) return;
     if (state.turnInfo.pendingBookmakerBet) return;
+    if (state.turnInfo.pendingRestAction) return;
+    if (state.turnInfo.pendingLoanPayment) return;
 
     const dice = rollDice();
     const diceResult = dice.dice1 + dice.dice2;
@@ -111,6 +113,8 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (!player) return;
     if (state.boardState.currentPlayer.id !== socket.id) return;
     if (state.turnInfo.pendingBookmakerBet) return;
+    if (state.turnInfo.pendingRestAction) return;
+    if (state.turnInfo.pendingLoanPayment) return;
     const result = buyProperty(state, socket.id);
     if (!result.success) {
       io.to(room.id).emit('update', state);

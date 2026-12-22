@@ -66,6 +66,7 @@ const addPlayer = (
     isJail: false,
     jailRounds: 0,
     getOutOfJailCards: 0,
+    activeLoan: null,
     ...overrides,
   };
   if (!state.boardState.players.includes(id)) {
@@ -964,6 +965,7 @@ describe('Stage 3: Sequential Auctions (Последовательные аук�
       isJail: false,
       jailRounds: 0,
       getOutOfJailCards: 0,
+      activeLoan: null,
     };
 
     // pA declines

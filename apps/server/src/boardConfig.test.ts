@@ -71,7 +71,7 @@ const canonical40Tiles: TileExpectation[] = [
   { id: 33, cellNumber: 34, streetName: 'Шанс', tileType: 'chance', colorHex: '#D5E8D4' },
   { id: 34, cellNumber: 35, streetName: 'Магнит', tileType: 'normal', color: 'green', colorHex: '#82B366', industry: 'Продукты', price: 320, mortgage: 160, rent: 28, monopolyRent: 56, rentTiers: [150, 450, 1000, 1200, 1400], houseCost: 200, logo: 'Магнит.png' },
   { id: 35, cellNumber: 36, streetName: 'Aurus', tileType: 'car', color: 'railroad', colorHex: '#FFF2CC', industry: 'Автомобильные компании', price: 200, mortgage: 100, carRentTiers: [25, 50, 100, 200], logo: 'Aurus.png' },
-  { id: 36, cellNumber: 37, streetName: 'Налог на роскошь', tileType: 'tax', colorHex: '#F5F5F5', taxPercent: 15 },
+  { id: 36, cellNumber: 37, streetName: 'Налог на роскошь', tileType: 'tax', colorHex: '#F5F5F5', taxPercent: 10 },
   { id: 37, cellNumber: 38, streetName: 'Сто кодов', tileType: 'normal', color: 'blue', colorHex: '#227AF7', industry: 'IT и разработка', price: 350, mortgage: 175, rent: 35, monopolyRent: 70, rentTiers: [175, 500, 1100, 1300, 1500], houseCost: 200, logo: 'Сто_кодов.png' },
   { id: 38, cellNumber: 39, streetName: 'Шанс', tileType: 'chance', colorHex: '#D5E8D4' },
   { id: 39, cellNumber: 40, streetName: 'Яндекс', tileType: 'normal', color: 'blue', colorHex: '#227AF7', industry: 'IT и разработка', price: 400, mortgage: 200, rent: 50, monopolyRent: 100, rentTiers: [200, 600, 1400, 1700, 2000], houseCost: 200, logo: 'Яндекс.png' },
@@ -123,7 +123,7 @@ describe('Board Configuration Integrity (40 Cells)', () => {
 
       // Verify percentage tax cell does not have fixed tax rent
       if (expected.id === 36) {
-        expect(tile.taxPercent).toBe(15);
+        expect(tile.taxPercent).toBe(10);
         expect(tile.rent).toBeUndefined();
         expect(tile.taxAmount).toBeUndefined();
       }
@@ -154,7 +154,7 @@ describe('Board Configuration Integrity (40 Cells)', () => {
     expect(tileState[4].tileType).toBe('tax');
     expect(tileState[4].taxAmount).toBe(200);
     expect(tileState[36].tileType).toBe('tax');
-    expect(tileState[36].taxPercent).toBe(15);
+    expect(tileState[36].taxPercent).toBe(10);
     expect(tileState[36].rent).toBeUndefined();
   });
 

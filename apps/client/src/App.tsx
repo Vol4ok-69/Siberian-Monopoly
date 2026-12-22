@@ -35,6 +35,9 @@ const socketFunctions: SocketFunctions = {
   placeBid: () => socket.emit('place bid'),
   passBid: () => socket.emit('pass bid'),
   placeBookmakerBet: (targetSum) => socket.emit('bookmaker bet', { targetSum }),
+  restAction: (payload) => socket.emit('rest action', payload),
+  takeLoan: (amount, term) => socket.emit('take loan', { amount, term }),
+  repayLoan: () => socket.emit('repay loan'),
 };
 
 const initialState: GameState = {

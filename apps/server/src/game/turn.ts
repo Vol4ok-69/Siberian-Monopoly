@@ -1,5 +1,6 @@
 import type { GameState } from '@monopoly/shared';
 import { sendToLog } from './text';
+import { processLoanPayment } from './credit';
 
 // Remove any player whose balance dropped below 1, releasing their properties
 // and market listings. When `advanceTurn` is true, hand the turn on afterwards.
@@ -72,4 +73,9 @@ export const nextTurn = (state: GameState): void => {
   // A fresh turn always starts before the player has rolled.
   state.boardState.currentPlayer.hasMoved = false;
   state.turnInfo = {};
+
+  const newCurrentId = state.boardState.currentPlayer.id;
+  if (!state.boardState.winner && newCurrentId) {
+    processLoanPayment(state, newCurrentId);
+  }
 };

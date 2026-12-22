@@ -31,3 +31,14 @@ export {
 export {
   checkOwned, applyCard, resolveTile, handleJailRoll,
 } from './tiles';
+export {
+  resolveRestAction,
+  resolveRestTimeout,
+  type RestActionResult,
+} from './restCell';
+export {
+  takeLoan,
+  repayLoan,
+  processLoanPayment,
+  type CreditActionResult,
+} from './credit';

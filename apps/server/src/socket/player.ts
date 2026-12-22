@@ -39,6 +39,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
         isJail: false,
         jailRounds: 0,
         getOutOfJailCards: 0,
+        activeLoan: null,
       };
       sendToLog(state, `${newName} joined the game as ${state.players[id].color}`);
       state.boardState.players = Object.keys(state.players);

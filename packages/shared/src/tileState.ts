@@ -528,8 +528,8 @@ const tileState: Tile[] = [
     streetName: 'Налог на роскошь',
     tileType: 'tax',
     colorHex: '#F5F5F5',
-    taxPercent: 15,
-    specialMechanic: 'Процентный налог: 15%',
+    taxPercent: 10,
+    specialMechanic: 'Процентный налог: 10% от активов (в фонд «Отдых»)',
   },
   // 38 (Index 37): Сто кодов
   {

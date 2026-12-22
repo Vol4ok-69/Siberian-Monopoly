@@ -4,6 +4,8 @@ import {
   carTiles,
   gamedevTiles,
   calculateBookmakerBet,
+  calculateUnmortgageCost,
+  roundMoney,
   type GameState,
   type Player,
   type Tile,
@@ -63,7 +65,7 @@ export const buyProperty = (
     return { success: false, error: 'Недостаточно средств' };
   }
 
-  player.accountBalance -= price;
+  player.accountBalance = roundMoney(player.accountBalance - price);
   state.boardState.ownedProps[targetTileIndex] = {
     id: playerId,
     color: player.color,
@@ -221,8 +223,8 @@ const applyBookmakerLossPayment = (
   owner: Player,
   betAmount: number,
 ): void => {
-  player.accountBalance -= betAmount;
-  owner.accountBalance += betAmount;
+  player.accountBalance = roundMoney(player.accountBalance - betAmount);
+  owner.accountBalance = roundMoney(owner.accountBalance + betAmount);
 };
 
 // Resolve a visitor's mandatory bet at a bookmaker (predicting dice sum 2..12).
@@ -269,8 +271,8 @@ export const resolveBookmakerBet = (
       state.boardState.diceValue = dice;
       return { success: false, error: 'У владельца конторы недостаточно средств для выплаты выигрыша' };
     }
-    ctx.owner.accountBalance -= payout;
-    ctx.player.accountBalance += payout;
+    ctx.owner.accountBalance = roundMoney(ctx.owner.accountBalance - payout);
+    ctx.player.accountBalance = roundMoney(ctx.player.accountBalance + payout);
     state.boardState.diceValue = dice;
     sendToLog(
       state,
@@ -357,7 +359,7 @@ export const buildHouse = (state: GameState, playerId: string, tileID: number): 
     sendToLog(state, `${player.name} не может позволить себе постройку на ${tile.streetName}.`);
     return false;
   }
-  player.accountBalance -= tile.houseCost;
+  player.accountBalance = roundMoney(player.accountBalance - tile.houseCost);
   owned.houses += 1;
   const label = owned.houses === 5 ? 'штаб-квартиру' : `${owned.houses}-й филиал`;
   sendToLog(state, `${player.name} построил ${label} на объекте ${tile.streetName} за $${tile.houseCost}.`);
@@ -380,7 +382,7 @@ export const sellHouse = (state: GameState, playerId: string, tileID: number): b
   if (owned.houses !== maxHouses) return false;
   owned.houses -= 1;
   const refund = tile.houseCost; // 100% refund as per rules
-  player.accountBalance += refund;
+  player.accountBalance = roundMoney(player.accountBalance + refund);
   const label = owned.houses === 4 ? 'штаб-квартиру (возврат к 4 филиалам)' : 'филиал';
   sendToLog(state, `${player.name} продал ${label} на объекте ${tile.streetName} за $${refund}.`);
   return true;
@@ -403,12 +405,12 @@ export const mortgageProperty = (state: GameState, playerId: string, tileID: num
   const value = tile.mortgage ?? Math.floor((tile.price ?? 0) / 2);
   if (value <= 0) return false;
   owned.mortgaged = true;
-  player.accountBalance += value;
+  player.accountBalance = roundMoney(player.accountBalance + value);
   sendToLog(state, `${player.name} заложил ${tile.streetName} за $${value}.`);
   return true;
 };
 
-// Lift a mortgage for 55% of the nominal purchase price (50% principal + 10% bank fee).
+// Lift a mortgage for 60% of the nominal purchase price (50% principal + 10% bank fee).
 export const unmortgageProperty = (state: GameState, playerId: string, tileID: number): boolean => {
   if (!state.boardState.gameStarted || state.boardState.winner) return false;
   if (typeof tileID !== 'number' || !Number.isInteger(tileID) || tileID < 0 || tileID >= 40) return false;
@@ -418,13 +420,13 @@ export const unmortgageProperty = (state: GameState, playerId: string, tileID: n
   if (!player || !owned || owned.id !== playerId) return false;
   if (!tile || !isPurchasableTile(tile)) return false;
   if (!owned.mortgaged) return false;
-  const cost = Math.ceil(((tile.price ?? 0) * 55) / 100);
+  const cost = calculateUnmortgageCost(tile.price ?? 0);
   if (player.accountBalance < cost) {
     sendToLog(state, `${player.name} не может позволить себе выкуп ${tile.streetName} за $${cost}.`);
     return false;
   }
   owned.mortgaged = false;
-  player.accountBalance -= cost;
+  player.accountBalance = roundMoney(player.accountBalance - cost);
   sendToLog(state, `${player.name} выкупил из залога ${tile.streetName} за $${cost}.`);
   return true;
 };

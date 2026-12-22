@@ -37,6 +37,7 @@ const makePlayer = (over: Partial<Player> = {}): Player => ({
   isJail: false,
   jailRounds: 0,
   getOutOfJailCards: 0,
+  activeLoan: null,
   ...over,
 });
 
@@ -500,7 +501,7 @@ describe('Task 3: Color Monopolies, Construction & 100% Refund', () => {
   });
 });
 
-describe('Task 4: Mortgage (50%) & Unmortgage (55%) Mechanics', () => {
+describe('Task 4: Mortgage (50%) & Unmortgage (60%) Mechanics', () => {
   it('mortgages for exact 50% price across normal, bookmaker, car, and gamedev properties', () => {
     const sampleTiles = [
       { tileId: 6, price: 100, expected50: 50 }, // normal: DNS
@@ -568,27 +569,27 @@ describe('Task 4: Mortgage (50%) & Unmortgage (55%) Mechanics', () => {
     expect(mortgageProperty(state, 'p1', 0)).toBe(false);
   });
 
-  it('redeems property for exact 55% integer cost and blocks if unaffordable', () => {
+  it('redeems property for exact 60% integer cost and blocks if unaffordable', () => {
     const testCases = [
-      { tileId: 6, price: 100, cost55: 55 },
-      { tileId: 1, price: 60, cost55: 33 },
-      { tileId: 5, price: 200, cost55: 110 },
-      { tileId: 37, price: 350, cost55: 193 }, // ceil(350 * 0.55) = 193
+      { tileId: 6, price: 100, cost60: 60 },
+      { tileId: 1, price: 60, cost60: 36 },
+      { tileId: 5, price: 200, cost60: 120 },
+      { tileId: 37, price: 350, cost60: 210 }, // ceil(350 * 0.60) = 210
     ];
 
-    testCases.forEach(({ tileId, cost55 }) => {
+    testCases.forEach(({ tileId, cost60 }) => {
       const state = makeState();
-      addPlayer(state, 'p1', { accountBalance: cost55 });
+      addPlayer(state, 'p1', { accountBalance: cost60 });
       own(state, tileId, 'p1', { mortgaged: true });
 
       // Unaffordable check
-      state.players.p1.accountBalance = cost55 - 1;
+      state.players.p1.accountBalance = cost60 - 1;
       expect(unmortgageProperty(state, 'p1', tileId)).toBe(false);
       expect(state.boardState.ownedProps[tileId].mortgaged).toBe(true);
-      expect(state.players.p1.accountBalance).toBe(cost55 - 1);
+      expect(state.players.p1.accountBalance).toBe(cost60 - 1);
 
       // Affordable check
-      state.players.p1.accountBalance = cost55;
+      state.players.p1.accountBalance = cost60;
       expect(unmortgageProperty(state, 'p1', tileId)).toBe(true);
       expect(state.boardState.ownedProps[tileId].mortgaged).toBe(false);
       expect(state.players.p1.accountBalance).toBe(0);
@@ -746,7 +747,7 @@ describe('Task 5: Real Socket.IO Multi-Client Integration Suite', () => {
     expect(updateAfterSell.players[id1].accountBalance).toBe(1400); // 1350 + 50 (100% refund)
   });
 
-  it('synchronizes mortgage (50%) and unmortgage (55%) across both clients', async () => {
+  it('synchronizes mortgage (50%) and unmortgage (60%) across both clients', async () => {
     const room = getRoom(ROOM)!;
     room.state.boardState.ownedProps[6] = {
       id: id1,
@@ -775,12 +776,12 @@ describe('Task 5: Real Socket.IO Multi-Client Integration Suite', () => {
     expect(updateAfterMortgage.boardState.ownedProps[6].mortgaged).toBe(true);
     expect(updateAfterMortgage.players[id1].accountBalance).toBe(1450); // 1400 + 50
 
-    // Client 1 redeems DNS (tile 6, price 100 -> -55)
+    // Client 1 redeems DNS (tile 6, price 100 -> -60)
     const updateAfterUnmortgage = await nextUpdate(client2, () => {
       client1.emit('unmortgage property', 6);
     });
     expect(updateAfterUnmortgage.boardState.ownedProps[6].mortgaged).toBe(false);
-    expect(updateAfterUnmortgage.players[id1].accountBalance).toBe(1395); // 1450 - 55
+    expect(updateAfterUnmortgage.players[id1].accountBalance).toBe(1390); // 1450 - 60
   });
 
   it('synchronizes rent diversion to restFund when owner is in jail over Socket.IO', async () => {
@@ -803,6 +804,6 @@ describe('Task 5: Real Socket.IO Multi-Client Integration Suite', () => {
     // Client 1 owns a full unbuilt lightblue monopoly (6, 8, 9), so rent is $12
     expect(updateWithPot.boardState.restFund).toBe(12);
     expect(updateWithPot.players[id2].accountBalance).toBe(1488); // paid $12 rent
-    expect(updateWithPot.players[id1].accountBalance).toBe(1395); // jailed owner received nothing!
+    expect(updateWithPot.players[id1].accountBalance).toBe(1390); // jailed owner received nothing!
   });
 });

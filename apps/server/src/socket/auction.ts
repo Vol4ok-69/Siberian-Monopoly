@@ -6,6 +6,7 @@ import {
   passAuctionBid,
   nextTurn,
   resolveBookmakerTimeout,
+  resolveRestTimeout,
   sendToLog,
 } from '../game';
 import type { Room } from '../rooms';
@@ -77,6 +78,17 @@ export const startTurnTimer = (io: AppServer, room: Room): void => {
           ? `Таймер остановлен: ${betResult.error}. Ожидается разрешение обязательной ставки.`
           : 'Таймер остановлен: невозможно оплатить обязательную ставку в букмекерской конторе.',
       );
+      io.to(room.id).emit('update', room.state);
+      return;
+    }
+    if (player && room.state.turnInfo.pendingRestAction) {
+      resolveRestTimeout(room.state, currentId);
+      io.to(room.id).emit('update', room.state);
+      syncTurnTimer(io, room);
+      return;
+    }
+    if (player && room.state.turnInfo.pendingLoanPayment) {
+      clearRoomTimers(room);
       io.to(room.id).emit('update', room.state);
       return;
     }
