@@ -101,3 +101,18 @@ dist
 
 # TernJS port file
 .tern-port
+
+# Generated project dumps and dev files
+dump*.md
+*dump.md
+*structure.md
+structure*.md
+packages*.md
+*packages.md
+references*.md
+*references.md
+source*.md
+*source.md
+review*.md
+*review.md
+dumps/
