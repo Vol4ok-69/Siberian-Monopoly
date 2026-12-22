@@ -3,6 +3,7 @@ import {
   chestCards,
   chanceCards,
   calculateLuxuryTax,
+  JAIL_BAIL_AMOUNT,
   roundMoney,
   type GameCard,
   type GameState,
@@ -10,6 +11,7 @@ import {
 } from '@monopoly/shared';
 import { sendToLog } from './text';
 import { nextTurn } from './turn';
+import { createDebtResolution } from './debt';
 import {
   streetRent,
   getRentRecipient,
@@ -33,7 +35,7 @@ export const checkOwned = (
     state.turnInfo.canBuyProp = true;
   } else if (state.boardState.ownedProps[currentTile].id !== playerId) {
     payRent();
-    if (!state.turnInfo.pendingBookmakerBet) {
+    if (!state.turnInfo.pendingBookmakerBet && !state.turnInfo.pendingDebtResolution) {
       nextTurn(state);
     }
   } else {
@@ -118,8 +120,20 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
           sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
           return;
         }
-        player.accountBalance = roundMoney(player.accountBalance - rentDue);
         const recipient = getRentRecipient(state, currentTileOwner);
+        if (player.accountBalance < rentDue) {
+          createDebtResolution(state, {
+            debtorId: playerId,
+            creditorType: recipient ? 'player' : (owner && owner.isJail ? 'restFund' : 'bank'),
+            creditorId: recipient ? currentTileOwner : undefined,
+            amount: rentDue,
+            reason: 'rent',
+            tileIndex: currentTile,
+            resumeNextTurn: true,
+          });
+          return;
+        }
+        player.accountBalance = roundMoney(player.accountBalance - rentDue);
         if (recipient) {
           recipient.accountBalance = roundMoney(recipient.accountBalance + rentDue);
           sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name}`);
@@ -160,8 +174,20 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
           sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
           return;
         }
-        player.accountBalance = roundMoney(player.accountBalance - rentDue);
         const recipient = getRentRecipient(state, currentTileOwner);
+        if (player.accountBalance < rentDue) {
+          createDebtResolution(state, {
+            debtorId: playerId,
+            creditorType: recipient ? 'player' : (owner && owner.isJail ? 'restFund' : 'bank'),
+            creditorId: recipient ? currentTileOwner : undefined,
+            amount: rentDue,
+            reason: 'rent',
+            tileIndex: currentTile,
+            resumeNextTurn: true,
+          });
+          return;
+        }
+        player.accountBalance = roundMoney(player.accountBalance - rentDue);
         if (recipient) {
           recipient.accountBalance = roundMoney(recipient.accountBalance + rentDue);
           sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name} for ${tile.streetName}.`);
@@ -187,8 +213,20 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
           sendToLog(state, `${playerName} landed on ${tile.streetName} — no rent due.`);
           return;
         }
-        player.accountBalance = roundMoney(player.accountBalance - rentDue);
         const recipient = getRentRecipient(state, currentTileOwner);
+        if (player.accountBalance < rentDue) {
+          createDebtResolution(state, {
+            debtorId: playerId,
+            creditorType: recipient ? 'player' : (owner && owner.isJail ? 'restFund' : 'bank'),
+            creditorId: recipient ? currentTileOwner : undefined,
+            amount: rentDue,
+            reason: 'rent',
+            tileIndex: currentTile,
+            resumeNextTurn: true,
+          });
+          return;
+        }
+        player.accountBalance = roundMoney(player.accountBalance - rentDue);
         if (recipient) {
           recipient.accountBalance = roundMoney(recipient.accountBalance + rentDue);
           sendToLog(state, `${playerName} have paid rent $${rentDue} to ${recipient.name} for ${tile.streetName}.`);
@@ -209,7 +247,15 @@ export const resolveTile = (state: GameState, playerId: string, diceResult: numb
         state.boardState.restFund = roundMoney(state.boardState.restFund + taxAmount);
         sendToLog(state, `${playerName} оплатил налог $${taxAmount} (${tile.streetName}) в фонд «Отдых».`);
       } else if (taxAmount > 0) {
-        sendToLog(state, `${playerName} не хватает средств для оплаты налога $${taxAmount} (${tile.streetName}).`);
+        createDebtResolution(state, {
+          debtorId: playerId,
+          creditorType: 'restFund',
+          amount: taxAmount,
+          reason: 'tax',
+          tileIndex: currentTile,
+          resumeNextTurn: true,
+        });
+        break;
       } else {
         sendToLog(state, `${playerName} на клетке ${tile.streetName} — налог $0.`);
       }
@@ -309,16 +355,29 @@ export const handleJailRoll = (state: GameState, playerId: string, dice: DiceVal
   const diceResult = dice.dice1 + dice.dice2;
   state.boardState.diceValue = dice;
 
-  if (jailRounds === 2) {
-    player.currentTile = currentTile + diceResult;
-    player.isJail = false;
-    player.jailRounds = 0;
-    sendToLog(state, `${name} waited patiently and got out of jail.`);
-  } else if (dice.dice1 === dice.dice2) {
-    player.currentTile = currentTile + diceResult;
+  if (dice.dice1 === dice.dice2) {
+    player.currentTile = (currentTile + diceResult) % 40;
     player.isJail = false;
     player.jailRounds = 0;
     sendToLog(state, `${name} got lucky and escaped jail!`);
+  } else if (jailRounds === 2) {
+    if (player.accountBalance < JAIL_BAIL_AMOUNT) {
+      createDebtResolution(state, {
+        debtorId: playerId,
+        creditorType: 'restFund',
+        amount: JAIL_BAIL_AMOUNT,
+        reason: 'jail_fine',
+        tileIndex: currentTile,
+        resumeNextTurn: true,
+      });
+      return;
+    }
+    player.accountBalance = roundMoney(player.accountBalance - JAIL_BAIL_AMOUNT);
+    state.boardState.restFund = roundMoney(state.boardState.restFund + JAIL_BAIL_AMOUNT);
+    player.currentTile = (currentTile + diceResult) % 40;
+    player.isJail = false;
+    player.jailRounds = 0;
+    sendToLog(state, `${name} paid $${JAIL_BAIL_AMOUNT} fine into Rest fund and got out of jail.`);
   } else {
     player.jailRounds += 1;
     sendToLog(state, `${name} has to stay in jail.`);

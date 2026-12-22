@@ -26,6 +26,8 @@ export default function CreditPanel() {
   if (!player) return null;
 
   const isMyTurn = state.boardState.currentPlayer.id === playerId;
+  const isDebtDebtor = state.turnInfo.pendingDebtResolution?.debtorId === playerId;
+  const canTakeLoan = isMyTurn || isDebtDebtor;
   const loan = player.activeLoan;
   const schedule = calculateLoanSchedule(amount, term);
   const isLoanBlocked = isMyTurn && Boolean(state.turnInfo.pendingLoanPayment) && loan !== null;
@@ -131,10 +133,10 @@ export default function CreditPanel() {
                 type="button"
                 className="button__purchase--yes"
                 style={{ width: '100%' }}
-                disabled={!isMyTurn}
+                disabled={!canTakeLoan}
                 onClick={() => socketFunctions.takeLoan(amount, term)}
               >
-                {isMyTurn ? 'Взять кредит' : 'Доступно только в свой ход'}
+                {canTakeLoan ? 'Взять кредит' : 'Доступно только в свой ход'}
               </button>
             </div>
           )}

@@ -12,6 +12,8 @@ import AuctionPanel from './dashboard/AuctionPanel';
 import BookmakerPrompt from './dashboard/BookmakerPrompt';
 import RestPanel from './dashboard/RestPanel';
 import CreditPanel from './dashboard/CreditPanel';
+import TradePanel from './dashboard/TradePanel';
+import DebtResolutionPanel from './dashboard/DebtResolutionPanel';
 import WinnerBanner from './dashboard/WinnerBanner';
 
 export default function Dashboard() {
@@ -53,7 +55,9 @@ export default function Dashboard() {
           <BuyPrompt tokenArrived={tokenArrived} />
           <BookmakerPrompt />
           <RestPanel />
+          <DebtResolutionPanel />
           <CreditPanel />
+          <TradePanel />
           <SellPrompts />
           <IncomingOffers />
           <AuctionPanel />

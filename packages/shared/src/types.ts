@@ -133,6 +133,41 @@ export interface CurrentPlayer {
   hasMoved: boolean;
 }
 
+export type TradeStatus = 'pending' | 'countered' | 'accepted' | 'declined' | 'expired';
+
+export interface ActiveTrade {
+  id: string;
+  initiatorId: string;
+  targetId: string;
+  proposerId: string;
+  responderId: string;
+  // Money & properties offered by `initiatorId` -> `targetId`.
+  offeredMoney: number;
+  offeredPropertyIndices: number[];
+  // Money & properties offered by `targetId` -> `initiatorId`.
+  requestedMoney: number;
+  requestedPropertyIndices: number[];
+  status: TradeStatus;
+  counterCount: number; // 0 or 1 (max 1 counter-offer)
+  isDebtBuyout?: boolean;
+  expiresAt?: number;
+  timer?: number;
+}
+
+export type DebtCreditorType = 'player' | 'restFund' | 'bank';
+export type DebtReason = 'rent' | 'tax' | 'loan' | 'bookmaker_bet' | 'bookmaker_payout' | 'jail_fine';
+
+export interface DebtResolutionInfo {
+  debtorId: string;
+  creditorType: DebtCreditorType;
+  creditorId?: string;
+  amount: number;
+  reason: DebtReason;
+  tileIndex?: number;
+  buyoutOffersUsed: number;
+  resumeNextTurn: boolean;
+}
+
 export interface TurnInfo {
   canBuyProp?: boolean;
   // A mandatory bet must be placed at a bookmaker before the turn can advance.
@@ -147,6 +182,10 @@ export interface TurnInfo {
   portalPool?: number[];
   // Player cannot afford the scheduled loan payment at the start of their turn.
   pendingLoanPayment?: boolean;
+  // Number of initial regular trade offers initiated during the current turn (max 3).
+  tradeOffersMadeThisTurn?: number;
+  // Active mandatory debt that blocks turn progression until settled, bought out, or bankrupted.
+  pendingDebtResolution?: DebtResolutionInfo;
 }
 
 // A live auction for a property the current player declined to buy. Any active
@@ -195,6 +234,7 @@ export interface GameState {
   boardState: BoardState;
   players: Record<string, Player>;
   turnInfo: TurnInfo;
+  activeTrades?: Record<string, ActiveTrade>;
   loaded: boolean;
 }
 

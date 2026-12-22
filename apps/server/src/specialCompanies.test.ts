@@ -292,19 +292,22 @@ describe('Stage 3: Bookmakers (Букмекеры)', () => {
     expect(state.players.visitor.accountBalance).toBe(10);
     expect(state.players.owner.accountBalance).toBe(1000);
 
-    // Test owner insufficient funds when visitor wins
-    state.players.visitor.accountBalance = 1000;
-    state.players.owner.accountBalance = 20; // has $20, payout is $40
-    state.boardState.currentPlayer.id = 'visitor';
-    state.turnInfo.pendingBookmakerBet = true;
+    // Test owner insufficient funds when visitor wins (fresh state for independent bet)
+    const state2 = makeState();
+    addPlayer(state2, 'visitor', { accountBalance: 1000, currentTile: 1 });
+    addPlayer(state2, 'owner', { accountBalance: 20 }); // has $20, payout is $40
+    state2.boardState.currentPlayer.id = 'visitor';
+    state2.turnInfo.pendingBookmakerBet = true;
+    own(state2, 1, 'owner', { houses: 0 });
 
     const mockWin = { dice1: 3, dice2: 4 }; // 7 == 7
-    const winResult = resolveBookmakerBet(state, 'visitor', 7, mockWin);
+    const winResult = resolveBookmakerBet(state2, 'visitor', 7, mockWin);
     expect(winResult.success).toBe(false);
     expect(winResult.error).toContain('недостаточно средств');
-    expect(state.players.visitor.accountBalance).toBe(1000);
-    expect(state.players.owner.accountBalance).toBe(20);
-    expect(state.turnInfo.pendingBookmakerBet).toBe(true);
+    expect(state2.players.visitor.accountBalance).toBe(1000);
+    expect(state2.players.owner.accountBalance).toBe(20);
+    expect(state2.turnInfo.pendingBookmakerBet).toBe(true);
+    expect(state2.turnInfo.pendingDebtResolution?.debtorId).toBe('owner');
   });
 
   it('bookmaker owner with insufficient funds safely aborts without balance changes, preserving pendingBookmakerBet', () => {

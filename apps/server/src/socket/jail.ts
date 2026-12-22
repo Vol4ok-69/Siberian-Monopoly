@@ -1,4 +1,4 @@
-import { roundMoney } from '@monopoly/shared';
+import { JAIL_BAIL_AMOUNT, roundMoney } from '@monopoly/shared';
 import { sendToLog } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
@@ -13,15 +13,17 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     if (!player || !player.isJail) return;
     if (state.boardState.currentPlayer.id !== socket.id) return;
     if (state.turnInfo.pendingLoanPayment) return;
-    if (player.accountBalance < 50) {
-      sendToLog(state, `${player.name} can't afford the $50 bail.`);
+    if (state.turnInfo.pendingDebtResolution) return;
+    if (player.accountBalance < JAIL_BAIL_AMOUNT) {
+      sendToLog(state, `${player.name} can't afford the $${JAIL_BAIL_AMOUNT} bail.`);
       io.to(room.id).emit('update', state);
       return;
     }
-    player.accountBalance = roundMoney(player.accountBalance - 50);
+    player.accountBalance = roundMoney(player.accountBalance - JAIL_BAIL_AMOUNT);
+    state.boardState.restFund = roundMoney(state.boardState.restFund + JAIL_BAIL_AMOUNT);
     player.isJail = false;
     player.jailRounds = 0;
-    sendToLog(state, `${player.name} paid $50 bail and is free to move.`);
+    sendToLog(state, `${player.name} paid $${JAIL_BAIL_AMOUNT} bail into Rest fund and is free to move.`);
     io.to(room.id).emit('update', state);
   });
 

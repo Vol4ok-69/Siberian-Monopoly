@@ -11,13 +11,45 @@ import type {
   Offer,
   TurnTimerSetting,
   LoanTerm,
+  ActiveTrade,
 } from './types';
+
+export interface CreateTradeOfferPayload {
+  targetPlayerId: string;
+  offeredMoney: number;
+  offeredPropertyIndices: number[];
+  requestedMoney: number;
+  requestedPropertyIndices: number[];
+  isDebtBuyout?: boolean;
+}
+
+export interface CounterTradeOfferPayload {
+  tradeId: string;
+  // Semantics match ActiveTrade: `offered*` = from initiatorId, `requested*` = from targetId.
+  offeredMoney: number;
+  offeredPropertyIndices: number[];
+  requestedMoney: number;
+  requestedPropertyIndices: number[];
+}
+
+export type TradeOfferDetails = ActiveTrade;
+
+export interface TradeResolutionDetails {
+  tradeId: string;
+  status: 'accepted' | 'declined' | 'expired';
+  initiatorId: string;
+  targetId: string;
+  isDebtBuyout?: boolean;
+  reason?: string;
+}
 
 export interface ServerToClientEvents {
   update: (state: GameState) => void;
   'offer on prop': (info: OfferOnProp) => void;
   'offer declined': (info: OfferResult) => void;
   'offer accepted': (info: OfferResult) => void;
+  'trade requested': (offer: TradeOfferDetails) => void;
+  'trade resolved': (result: TradeResolutionDetails) => void;
 }
 
 export interface BookmakerBetPayload {
@@ -71,6 +103,13 @@ export interface ClientToServerEvents {
   'repay loan': () => void;
   // Rest cell (#21) 4 mutually exclusive actions.
   'rest action': (payload: RestActionPayload) => void;
+  // Complex trade offers, counter-offers, and debt resolution.
+  'trade offer': (payload: CreateTradeOfferPayload) => void;
+  'trade counter': (payload: CounterTradeOfferPayload) => void;
+  'trade accept': (tradeId: string) => void;
+  'trade decline': (tradeId: string) => void;
+  'pay debt': () => void;
+  'declare bankruptcy': () => void;
 }
 
 // Inter-server events (unused here) + per-socket data placeholder.

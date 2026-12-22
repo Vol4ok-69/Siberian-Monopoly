@@ -1,4 +1,4 @@
-import { sanitizeName, sendToLog } from '../game';
+import { sanitizeName, sendToLog, clearPlayerTrades } from '../game';
 import {
   getOrCreateRoom,
   getRoom,
@@ -7,6 +7,7 @@ import {
 } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { endAuction } from './auction';
+import { clearAllTradeTimers } from './trade';
 
 export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
   // A player joins a room. This is the only handler that runs before the socket
@@ -73,6 +74,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       delete state.boardState.finishedPlayers[socket.id];
     }
     state.boardState.players = Object.keys(state.players);
+    clearPlayerTrades(state, socket.id);
     if (room.hostId === socket.id) {
       room.hostId = state.boardState.players[0];
     }
@@ -81,6 +83,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     if (state.boardState.players.length === 0) {
       if (room.turnTimer) clearInterval(room.turnTimer);
       if (room.auctionTimer) clearInterval(room.auctionTimer);
+      clearAllTradeTimers(room);
       deleteRoom(room.id);
       return;
     }

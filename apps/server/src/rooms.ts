@@ -16,6 +16,8 @@ export interface Room {
   activeTurnPlayerId?: string;
   // Interval handle for a running property auction's countdown, if any.
   auctionTimer?: ReturnType<typeof setInterval>;
+  // Timeout handles for active counter-offers (30s expiration), keyed by tradeId.
+  tradeTimers?: Map<string, ReturnType<typeof setTimeout>>;
 }
 
 const rooms = new Map<string, Room>();
@@ -47,6 +49,7 @@ const freshState = (): GameState => ({
   },
   players: {},
   turnInfo: {},
+  activeTrades: {},
   loaded: true,
 });
 

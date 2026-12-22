@@ -13,6 +13,7 @@ import {
 } from '@monopoly/shared';
 import { sendToLog } from './text';
 import { nextTurn, checkBalance } from './turn';
+import { createDebtResolution } from './debt';
 import { rollDice } from './dice';
 
 // Check if a tile type is purchasable
@@ -179,6 +180,7 @@ export interface BookmakerBetResult {
 interface BookmakerContext {
   player: Player;
   owner: Player;
+  ownerId: string;
   tileIndex: number;
   betAmount: number;
 }
@@ -212,7 +214,7 @@ const getBookmakerContext = (
   }
 
   const betAmount = getBookmakerBet(state, tileIndex);
-  return { player, owner, tileIndex, betAmount };
+  return { player, owner, ownerId: owned.id, tileIndex, betAmount };
 };
 
 // Common financial transfer for a lost bookmaker bet (both manual loss and timeout loss).
@@ -241,9 +243,6 @@ export const resolveBookmakerBet = (
   if (!Number.isInteger(targetSum) || targetSum < 2 || targetSum > 12) {
     return { success: false, error: 'Некорректная сумма ставки (допустимо 2-12)' };
   }
-  if (ctx.player.accountBalance < ctx.betAmount) {
-    return { success: false, error: 'У игрока недостаточно средств для оплаты обязательной ставки' };
-  }
 
   // Single-roll guarantee: if a dice roll was already generated for this pending bet
   // (e.g., owner couldn't pay on the first attempt), reuse it and reject changing targetSum.
@@ -269,7 +268,25 @@ export const resolveBookmakerBet = (
     const payout = ctx.betAmount * 2;
     if (ctx.owner.accountBalance < payout) {
       state.boardState.diceValue = dice;
-      return { success: false, error: 'У владельца конторы недостаточно средств для выплаты выигрыша' };
+      if (!state.turnInfo.pendingDebtResolution) {
+        createDebtResolution(state, {
+          debtorId: ctx.ownerId,
+          creditorType: 'player',
+          creditorId: playerId,
+          amount: payout,
+          reason: 'bookmaker_payout',
+          tileIndex: ctx.tileIndex,
+          resumeNextTurn: true,
+        });
+      }
+      return {
+        success: false,
+        error: 'У владельца конторы недостаточно средств для выплаты выигрыша',
+        won: true,
+        diceSum,
+        betAmount: ctx.betAmount,
+        payout,
+      };
     }
     ctx.owner.accountBalance = roundMoney(ctx.owner.accountBalance - payout);
     ctx.player.accountBalance = roundMoney(ctx.player.accountBalance + payout);
@@ -279,6 +296,28 @@ export const resolveBookmakerBet = (
       `${ctx.player.name} угадал сумму ${targetSum} (выпало ${dice.dice1}+${dice.dice2}=${diceSum})! Владелец ${ctx.owner.name} выплачивает $${payout}.`,
     );
   } else {
+    if (ctx.player.accountBalance < ctx.betAmount) {
+      state.boardState.diceValue = dice;
+      if (!state.turnInfo.pendingDebtResolution) {
+        createDebtResolution(state, {
+          debtorId: playerId,
+          creditorType: 'player',
+          creditorId: ctx.ownerId,
+          amount: ctx.betAmount,
+          reason: 'bookmaker_bet',
+          tileIndex: ctx.tileIndex,
+          resumeNextTurn: true,
+        });
+      }
+      return {
+        success: false,
+        error: 'У игрока недостаточно средств для оплаты обязательной ставки',
+        won: false,
+        diceSum,
+        betAmount: ctx.betAmount,
+        payout: 0,
+      };
+    }
     applyBookmakerLossPayment(ctx.player, ctx.owner, ctx.betAmount);
     state.boardState.diceValue = dice;
     sendToLog(
@@ -316,7 +355,22 @@ export const resolveBookmakerTimeout = (
     return { success: false, error: 'Ставка уже разыграна и ожидает завершения расчёта' };
   }
   if (ctx.player.accountBalance < ctx.betAmount) {
-    return { success: false, error: 'У игрока недостаточно средств для оплаты обязательной ставки' };
+    createDebtResolution(state, {
+      debtorId: playerId,
+      creditorType: 'player',
+      creditorId: ctx.ownerId,
+      amount: ctx.betAmount,
+      reason: 'bookmaker_bet',
+      tileIndex: ctx.tileIndex,
+      resumeNextTurn: true,
+    });
+    return {
+      success: false,
+      error: 'У игрока недостаточно средств для оплаты обязательной ставки',
+      won: false,
+      betAmount: ctx.betAmount,
+      payout: 0,
+    };
   }
 
   applyBookmakerLossPayment(ctx.player, ctx.owner, ctx.betAmount);

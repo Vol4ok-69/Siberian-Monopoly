@@ -12,7 +12,8 @@ export default function BookmakerPrompt() {
   const myPlayer = typeof playerId === 'string' ? state.players[playerId] : undefined;
   const show = state.loaded
     && state.boardState.currentPlayer.id === playerId
-    && Boolean(state.turnInfo.pendingBookmakerBet);
+    && Boolean(state.turnInfo.pendingBookmakerBet)
+    && !state.turnInfo.pendingDebtResolution;
 
   if (!show || !myPlayer) return null;
 

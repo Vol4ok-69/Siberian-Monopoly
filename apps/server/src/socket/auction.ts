@@ -87,7 +87,7 @@ export const startTurnTimer = (io: AppServer, room: Room): void => {
       syncTurnTimer(io, room);
       return;
     }
-    if (player && room.state.turnInfo.pendingLoanPayment) {
+    if (player && (room.state.turnInfo.pendingLoanPayment || room.state.turnInfo.pendingDebtResolution)) {
       clearRoomTimers(room);
       io.to(room.id).emit('update', room.state);
       return;
@@ -116,6 +116,10 @@ export const syncTurnTimer = (io: AppServer, room: Room): void => {
     return;
   }
   if (room.state.boardState.auction) {
+    pauseTurnTimer(room);
+    return;
+  }
+  if (room.state.turnInfo.pendingDebtResolution) {
     pauseTurnTimer(room);
     return;
   }

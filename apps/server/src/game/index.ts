@@ -42,3 +42,19 @@ export {
   processLoanPayment,
   type CreditActionResult,
 } from './credit';
+export {
+  createDebtResolution,
+  settleDebt,
+  declareBankruptcy,
+  clearPlayerTrades,
+  clearDebtFlags,
+  type CreateDebtInput,
+  type DebtActionResult,
+} from './debt';
+export {
+  createTradeOffer,
+  counterTradeOffer,
+  acceptTradeOffer,
+  declineTradeOffer,
+  type TradeActionResult,
+} from './trade';

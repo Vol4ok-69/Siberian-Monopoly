@@ -1,5 +1,5 @@
 import { tileState, roundMoney } from '@monopoly/shared';
-import { checkBalance, sendToLog, processLoanPayment } from '../game';
+import { checkBalance, sendToLog, processLoanPayment, settleDebt } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { syncTurnTimer } from './auction';
@@ -54,6 +54,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     // Can't buy your own listing, and you must be able to afford it.
     if (seller === socket.id) return;
     if (state.boardState.currentPlayer.id === socket.id && state.turnInfo.pendingLoanPayment) return;
+    if (state.turnInfo.pendingDebtResolution?.debtorId === socket.id) return;
     if (state.players[socket.id].accountBalance < price) {
       sendToLog(state, `${state.players[socket.id].name} can't afford ${tileName}.`);
       io.to(room.id).emit('update', state);
@@ -66,7 +67,12 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     state.boardState.ownedProps[tile].color = state.players[socket.id].color;
     delete state.boardState.openMarket[tile];
     sendToLog(state, `${buyerName} has bought ${tileName} from ${sellerName}`);
-    if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === seller) {
+    if (state.turnInfo.pendingDebtResolution?.debtorId === seller) {
+      settleDebt(state, seller, { silentOnInsufficient: true });
+      if (!state.turnInfo.pendingDebtResolution) {
+        syncTurnTimer(io, room);
+      }
+    } else if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === seller) {
       processLoanPayment(state, seller, { silentOnInsufficient: true });
       if (!state.turnInfo.pendingLoanPayment) {
         syncTurnTimer(io, room);
@@ -86,6 +92,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     // client-supplied playerId, which could be spoofed to impersonate someone.
     const buyerId = socket.id;
     if (state.boardState.currentPlayer.id === buyerId && state.turnInfo.pendingLoanPayment) return;
+    if (state.turnInfo.pendingDebtResolution?.debtorId === buyerId) return;
     const buyerName = state.players[buyerId]?.name;
     const tileOwner = state.boardState.ownedProps[tileID]?.id;
     if (!buyerName || !tileOwner) return;
@@ -137,7 +144,12 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     io.to(playerId).emit('offer accepted', { tileName, price, ownerName });
 
     if (state.boardState.openMarket[tileID]) delete state.boardState.openMarket[tileID];
-    if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === ownerID) {
+    if (state.turnInfo.pendingDebtResolution?.debtorId === ownerID) {
+      settleDebt(state, ownerID, { silentOnInsufficient: true });
+      if (!state.turnInfo.pendingDebtResolution) {
+        syncTurnTimer(io, room);
+      }
+    } else if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === ownerID) {
       processLoanPayment(state, ownerID, { silentOnInsufficient: true });
       if (!state.turnInfo.pendingLoanPayment) {
         syncTurnTimer(io, room);

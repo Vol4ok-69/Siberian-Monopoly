@@ -1,4 +1,4 @@
-import { takeLoan, repayLoan } from '../game';
+import { takeLoan, repayLoan, settleDebt } from '../game';
 import { getRoom } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { syncTurnTimer } from './auction';
@@ -12,6 +12,9 @@ export function registerCreditHandlers(io: AppServer, socket: AppSocket): void {
     const result = takeLoan(room.state, socket.id, payload.amount, payload.term);
     if (!result.success) return;
 
+    if (room.state.turnInfo.pendingDebtResolution?.debtorId === socket.id) {
+      settleDebt(room.state, socket.id, { silentOnInsufficient: true });
+    }
     syncTurnTimer(io, room);
     io.to(room.id).emit('update', room.state);
   });

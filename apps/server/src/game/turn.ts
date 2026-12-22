@@ -2,11 +2,11 @@ import type { GameState } from '@monopoly/shared';
 import { sendToLog } from './text';
 import { processLoanPayment } from './credit';
 
-// Remove any player whose balance dropped below 1, releasing their properties
+// Remove any player whose balance dropped below 0, releasing their properties
 // and market listings. When `advanceTurn` is true, hand the turn on afterwards.
 export const checkBalance = (state: GameState, advanceTurn?: boolean): void => {
   Object.keys(state.players).forEach((e) => {
-    if (state.players[e].accountBalance < 1) {
+    if (state.players[e].accountBalance < 0) {
       state.boardState.finishedPlayers[e] = {
         name: state.players[e].name,
         color: state.players[e].color,
@@ -73,6 +73,7 @@ export const nextTurn = (state: GameState): void => {
   // A fresh turn always starts before the player has rolled.
   state.boardState.currentPlayer.hasMoved = false;
   state.turnInfo = {};
+  state.activeTrades = {};
 
   const newCurrentId = state.boardState.currentPlayer.id;
   if (!state.boardState.winner && newCurrentId) {

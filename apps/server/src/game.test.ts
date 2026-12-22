@@ -456,7 +456,7 @@ describe('nextTurn', () => {
 describe('checkBalance / winner', () => {
   it('removes a bankrupt player, releases their property, and declares a winner', () => {
     const state = makeState();
-    addPlayer(state, 'p1', { accountBalance: 0 });
+    addPlayer(state, 'p1', { accountBalance: -1 });
     addPlayer(state, 'p2', { accountBalance: 1500 });
     own(state, 6, 'p1');
     checkBalance(state);

@@ -126,3 +126,28 @@ export const calculateLoanSchedule = (amount: number, term: LoanTerm): LoanSched
     lastPayment: lastPaymentCents / 100,
   };
 };
+
+// ---- Trades, Debt Resolution & Jail Bail ----
+export const MAX_TRADE_OFFERS_PER_TURN = 3;
+export const MAX_DEBT_BUYOUT_OFFERS = 3;
+export const COUNTER_OFFER_TIMEOUT_SECONDS = 30;
+export const JAIL_BAIL_AMOUNT = 50;
+
+// A property is tradable if owned by `ownerId` and neither it nor any property
+// in its color industry group has any buildings (`houses > 0`).
+// Mortgaged properties ARE allowed to be traded.
+export const isPropertyTradable = (
+  state: GameState,
+  ownerId: string,
+  tileIndex: number,
+): boolean => {
+  if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= 40) return false;
+  const owned = state.boardState.ownedProps[tileIndex];
+  const tile = tileState[tileIndex];
+  if (!owned || owned.id !== ownerId || !tile || typeof tile.price !== 'number') return false;
+  if ((owned.houses ?? 0) > 0) return false;
+  if (tile.tileType === 'car' || tile.tileType === 'gamedev') return true;
+  const group = tile.color ? colorGroups[tile.color] : undefined;
+  if (!group || group.length === 0) return true;
+  return group.every((idx) => (state.boardState.ownedProps[idx]?.houses ?? 0) === 0);
+};

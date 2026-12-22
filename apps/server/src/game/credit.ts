@@ -9,6 +9,7 @@ import {
   type LoanTerm,
 } from '@monopoly/shared';
 import { sendToLog } from './text';
+import { createDebtResolution, clearDebtFlags } from './debt';
 
 export interface CreditActionResult {
   success: boolean;
@@ -25,7 +26,8 @@ export const takeLoan = (
   if (!state.boardState.gameStarted || state.boardState.winner) {
     return { success: false, error: 'Игра не запущена' };
   }
-  if (state.boardState.currentPlayer.id !== playerId) {
+  const isDebtDebtor = state.turnInfo.pendingDebtResolution?.debtorId === playerId;
+  if (state.boardState.currentPlayer.id !== playerId && !isDebtDebtor) {
     return { success: false, error: 'Кредит можно оформить только в свой ход' };
   }
   const player = state.players[playerId];
@@ -87,6 +89,12 @@ export const repayLoan = (state: GameState, playerId: string): CreditActionResul
   if (state.boardState.currentPlayer.id === playerId && state.turnInfo.pendingLoanPayment) {
     state.turnInfo.pendingLoanPayment = false;
   }
+  if (
+    state.turnInfo.pendingDebtResolution?.debtorId === playerId
+    && state.turnInfo.pendingDebtResolution.reason === 'loan'
+  ) {
+    clearDebtFlags(state, 'loan');
+  }
   sendToLog(state, `${player.name} досрочно погасил кредит ($${payoff}).`);
   return { success: true, payment: payoff };
 };
@@ -109,10 +117,13 @@ export const processLoanPayment = (
   if (player.accountBalance < payment) {
     state.turnInfo.pendingLoanPayment = true;
     if (!options?.silentOnInsufficient) {
-      sendToLog(
-        state,
-        `${player.name} не хватает средств для очередного платежа по кредиту ($${payment}).`,
-      );
+      createDebtResolution(state, {
+        debtorId: playerId,
+        creditorType: 'bank',
+        amount: payment,
+        reason: 'loan',
+        resumeNextTurn: false,
+      });
     }
     return {
       success: false,

@@ -38,6 +38,12 @@ const socketFunctions: SocketFunctions = {
   restAction: (payload) => socket.emit('rest action', payload),
   takeLoan: (amount, term) => socket.emit('take loan', { amount, term }),
   repayLoan: () => socket.emit('repay loan'),
+  tradeOffer: (payload) => socket.emit('trade offer', payload),
+  tradeCounter: (payload) => socket.emit('trade counter', payload),
+  tradeAccept: (tradeId) => socket.emit('trade accept', tradeId),
+  tradeDecline: (tradeId) => socket.emit('trade decline', tradeId),
+  payDebt: () => socket.emit('pay debt'),
+  declareBankruptcy: () => socket.emit('declare bankruptcy'),
 };
 
 const initialState: GameState = {
@@ -56,6 +62,7 @@ const initialState: GameState = {
   },
   players: {},
   turnInfo: {},
+  activeTrades: {},
   loaded: false,
 };
 

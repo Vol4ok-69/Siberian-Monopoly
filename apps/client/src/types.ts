@@ -7,6 +7,8 @@ import type {
   Offer,
   LoanTerm,
   RestActionPayload,
+  CreateTradeOfferPayload,
+  CounterTradeOfferPayload,
   ClientToServerEvents,
   ServerToClientEvents,
 } from '@monopoly/shared';
@@ -39,6 +41,12 @@ export interface SocketFunctions {
   restAction: (payload: RestActionPayload) => void;
   takeLoan: (amount: number, term: LoanTerm) => void;
   repayLoan: () => void;
+  tradeOffer: (payload: CreateTradeOfferPayload) => void;
+  tradeCounter: (payload: CounterTradeOfferPayload) => void;
+  tradeAccept: (tradeId: string) => void;
+  tradeDecline: (tradeId: string) => void;
+  payDebt: () => void;
+  declareBankruptcy: () => void;
 }
 
 export interface StateContextValue {

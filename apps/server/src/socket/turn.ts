@@ -83,6 +83,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (state.turnInfo.pendingBookmakerBet) return;
     if (state.turnInfo.pendingRestAction) return;
     if (state.turnInfo.pendingLoanPayment) return;
+    if (state.turnInfo.pendingDebtResolution) return;
 
     const dice = rollDice();
     const diceResult = dice.dice1 + dice.dice2;
@@ -115,6 +116,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (state.turnInfo.pendingBookmakerBet) return;
     if (state.turnInfo.pendingRestAction) return;
     if (state.turnInfo.pendingLoanPayment) return;
+    if (state.turnInfo.pendingDebtResolution) return;
     const result = buyProperty(state, socket.id);
     if (!result.success) {
       io.to(room.id).emit('update', state);
@@ -135,7 +137,13 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (!state.turnInfo.pendingBookmakerBet) return;
     if (!payload || typeof payload.targetSum !== 'number') return;
     const result = resolveBookmakerBet(state, id, payload.targetSum);
-    if (!result.success) return;
+    if (!result.success) {
+      if (state.turnInfo.pendingDebtResolution) {
+        syncTurnTimer(io, room);
+        io.to(room.id).emit('update', state);
+      }
+      return;
+    }
     syncTurnTimer(io, room);
     io.to(room.id).emit('update', state);
   });

@@ -1,0 +1,146 @@
+import { COUNTER_OFFER_TIMEOUT_SECONDS } from '@monopoly/shared';
+import {
+  createTradeOffer,
+  counterTradeOffer,
+  acceptTradeOffer,
+  declineTradeOffer,
+  settleDebt,
+  declareBankruptcy,
+} from '../game';
+import { getRoom, type Room } from '../rooms';
+import type { AppServer, AppSocket } from './types';
+import { syncTurnTimer } from './auction';
+
+export const clearTradeTimer = (room: Room, tradeId: string): void => {
+  const handle = room.tradeTimers?.get(tradeId);
+  if (handle) {
+    clearTimeout(handle);
+    room.tradeTimers?.delete(tradeId);
+  }
+};
+
+export const clearAllTradeTimers = (room: Room): void => {
+  if (!room.tradeTimers) return;
+  for (const handle of room.tradeTimers.values()) {
+    clearTimeout(handle);
+  }
+  room.tradeTimers.clear();
+};
+
+export const scheduleCounterTimeout = (
+  io: AppServer,
+  room: Room,
+  tradeId: string,
+): void => {
+  clearTradeTimer(room, tradeId);
+  if (!room.tradeTimers) {
+    room.tradeTimers = new Map();
+  }
+  const timeout = setTimeout(() => {
+    room.tradeTimers?.delete(tradeId);
+    const active = room.state.activeTrades?.[tradeId];
+    if (!active || active.status !== 'countered') return;
+    const res = declineTradeOffer(room.state, active.responderId, tradeId, true);
+    if (res.success && res.initiatorId && res.targetId) {
+      const details = {
+        tradeId,
+        status: 'expired' as const,
+        initiatorId: res.initiatorId,
+        targetId: res.targetId,
+        isDebtBuyout: res.isDebtBuyout,
+      };
+      io.to(res.initiatorId).emit('trade resolved', details);
+      io.to(res.targetId).emit('trade resolved', details);
+      io.to(room.id).emit('update', room.state);
+    }
+  }, COUNTER_OFFER_TIMEOUT_SECONDS * 1000);
+  room.tradeTimers.set(tradeId, timeout);
+};
+
+export function registerTradeAndDebtHandlers(io: AppServer, socket: AppSocket): void {
+  socket.on('trade offer', (payload) => {
+    const room = getRoom(socket.data.roomId);
+    if (!room || !payload || typeof payload !== 'object') return;
+    const res = createTradeOffer(room.state, socket.id, payload);
+    if (!res.success || !res.trade) return;
+    io.to(res.trade.responderId).emit('trade requested', res.trade);
+    io.to(room.id).emit('update', room.state);
+  });
+
+  socket.on('trade counter', (payload) => {
+    const room = getRoom(socket.data.roomId);
+    if (!room || !payload || typeof payload !== 'object' || typeof payload.tradeId !== 'string') return;
+    const res = counterTradeOffer(room.state, socket.id, payload);
+    if (!res.success || !res.trade) return;
+    scheduleCounterTimeout(io, room, res.trade.id);
+    io.to(res.trade.responderId).emit('trade requested', res.trade);
+    io.to(room.id).emit('update', room.state);
+  });
+
+  socket.on('trade accept', (tradeId) => {
+    const room = getRoom(socket.data.roomId);
+    if (!room || typeof tradeId !== 'string') return;
+    clearTradeTimer(room, tradeId);
+    const res = acceptTradeOffer(room.state, socket.id, tradeId);
+    if (!res.success) {
+      io.to(room.id).emit('update', room.state);
+      return;
+    }
+    if (res.initiatorId && res.targetId) {
+      const details = {
+        tradeId,
+        status: 'accepted' as const,
+        initiatorId: res.initiatorId,
+        targetId: res.targetId,
+        isDebtBuyout: res.isDebtBuyout,
+      };
+      io.to(res.initiatorId).emit('trade resolved', details);
+      io.to(res.targetId).emit('trade resolved', details);
+    }
+    // If one of the participants was a debtor in pendingDebtResolution and raised enough cash, auto-settle.
+    const debt = room.state.turnInfo.pendingDebtResolution;
+    if (debt && (debt.debtorId === res.initiatorId || debt.debtorId === res.targetId)) {
+      settleDebt(room.state, debt.debtorId, { silentOnInsufficient: true });
+    }
+    syncTurnTimer(io, room);
+    io.to(room.id).emit('update', room.state);
+  });
+
+  socket.on('trade decline', (tradeId) => {
+    const room = getRoom(socket.data.roomId);
+    if (!room || typeof tradeId !== 'string') return;
+    clearTradeTimer(room, tradeId);
+    const res = declineTradeOffer(room.state, socket.id, tradeId, false);
+    if (!res.success) return;
+    if (res.initiatorId && res.targetId) {
+      const details = {
+        tradeId,
+        status: 'declined' as const,
+        initiatorId: res.initiatorId,
+        targetId: res.targetId,
+        isDebtBuyout: res.isDebtBuyout,
+      };
+      io.to(res.initiatorId).emit('trade resolved', details);
+      io.to(res.targetId).emit('trade resolved', details);
+    }
+    io.to(room.id).emit('update', room.state);
+  });
+
+  socket.on('pay debt', () => {
+    const room = getRoom(socket.data.roomId);
+    if (!room) return;
+    const res = settleDebt(room.state, socket.id);
+    if (!res.success) return;
+    syncTurnTimer(io, room);
+    io.to(room.id).emit('update', room.state);
+  });
+
+  socket.on('declare bankruptcy', () => {
+    const room = getRoom(socket.data.roomId);
+    if (!room) return;
+    const res = declareBankruptcy(room.state, socket.id);
+    if (!res.success) return;
+    syncTurnTimer(io, room);
+    io.to(room.id).emit('update', room.state);
+  });
+}

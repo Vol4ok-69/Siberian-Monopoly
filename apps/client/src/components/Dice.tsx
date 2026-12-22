@@ -79,7 +79,8 @@ export default function Dice() {
   const hasPendingBlock = Boolean(
     state.turnInfo.pendingBookmakerBet
     || state.turnInfo.pendingRestAction
-    || state.turnInfo.pendingLoanPayment,
+    || state.turnInfo.pendingLoanPayment
+    || state.turnInfo.pendingDebtResolution,
   );
   const canRoll = isMyTurn && !state.boardState.currentPlayer.hasMoved && tokensSettled && !hasPendingBlock;
 
