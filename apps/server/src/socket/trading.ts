@@ -46,8 +46,8 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     if (state.boardState.openMarket[tile].seller !== playerId) return;
     const { tileName } = state.boardState.openMarket[tile];
     delete state.boardState.openMarket[tile];
-    const playerName = state.players[playerId]?.name ?? 'A player';
-    sendToLog(state, `${playerName} removed ${tileName} from the open market.`);
+    const playerName = state.players[playerId]?.name ?? 'Игрок';
+    sendToLog(state, `${playerName} снял ${tileName} с открытого рынка.`);
     io.to(room.id).emit('update', state);
   });
 
@@ -69,7 +69,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     if (state.boardState.currentPlayer.id === playerId && state.turnInfo.pendingLoanPayment) return;
     if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) return;
     if (state.players[playerId].accountBalance < price) {
-      sendToLog(state, `${state.players[playerId].name} can't afford ${tileName}.`);
+      sendToLog(state, `${state.players[playerId].name} недостаточно средств для покупки ${tileName}.`);
       io.to(room.id).emit('update', state);
       return;
     }
@@ -79,7 +79,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     state.boardState.ownedProps[tile].id = playerId;
     state.boardState.ownedProps[tile].color = state.players[playerId].color;
     delete state.boardState.openMarket[tile];
-    sendToLog(state, `${buyerName} has bought ${tileName} from ${sellerName}`);
+    sendToLog(state, `${buyerName} купил ${tileName} у игрока ${sellerName}.`);
     if (state.turnInfo.pendingDebtResolution?.debtorId === seller) {
       settleDebt(state, seller, { silentOnInsufficient: true });
       if (!state.turnInfo.pendingDebtResolution) {
@@ -153,7 +153,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const buyerName = state.players[playerId].name;
     // The buyer must still be able to afford the agreed price.
     if (state.players[playerId].accountBalance < price) {
-      sendToLog(state, `${buyerName} can no longer afford ${tileName}.`);
+      sendToLog(state, `${buyerName} больше не может оплатить покупку ${tileName}.`);
       io.to(room.id).emit('update', state);
       return;
     }
@@ -161,7 +161,7 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     state.players[playerId].accountBalance = roundMoney(state.players[playerId].accountBalance - price);
     state.boardState.ownedProps[tileID].id = playerId;
     state.boardState.ownedProps[tileID].color = state.players[playerId].color;
-    sendToLog(state, `${buyerName} privately bought ${tileName} from ${ownerName} for $${price}`);
+    sendToLog(state, `${buyerName} купил ${tileName} у игрока ${ownerName} за $${price}.`);
     io.to(playerId).emit('offer accepted', { tileName, price, ownerName });
 
     if (state.boardState.openMarket[tileID]) delete state.boardState.openMarket[tileID];

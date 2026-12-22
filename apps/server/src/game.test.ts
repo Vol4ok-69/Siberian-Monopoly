@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tileState, type GameState, type Player } from '@monopoly/shared';
+import { type GameState, type Player } from '@monopoly/shared';
 import {
   sanitizeName,
   escapeHtml,
@@ -366,55 +366,6 @@ describe('resolveTile', () => {
     resolveTile(state, 'p1', 0, { disableRareTraits: true });
     expect(state.players.p1.accountBalance).toBe(994);
     expect(state.players.p2.accountBalance).toBe(1006);
-  });
-
-  it('scales railroad rent with the number owned', () => {
-    const originalType = tileState[5].tileType;
-    (tileState[5] as unknown as { tileType: string }).tileType = 'railroad';
-    try {
-      const state = makeState();
-      addPlayer(state, 'p1', { currentTile: 5, accountBalance: 1000 });
-      addPlayer(state, 'p2', { accountBalance: 1000 });
-      // p2 owns two railroads: rent is 25 * 2^(2-1) = 50.
-      own(state, 5, 'p2', { color: 'railroad' });
-      own(state, 15, 'p2', { color: 'railroad' });
-      resolveTile(state, 'p1', 0);
-      expect(state.players.p1.accountBalance).toBe(950);
-      expect(state.players.p2.accountBalance).toBe(1050);
-    } finally {
-      (tileState[5] as unknown as { tileType: string }).tileType = originalType;
-    }
-  });
-
-  it('charges company rent based on the dice roll', () => {
-    const originalType = tileState[12].tileType;
-    (tileState[12] as unknown as { tileType: string }).tileType = 'company';
-    try {
-      const state = makeState();
-      addPlayer(state, 'p1', { currentTile: 12, accountBalance: 1000 });
-      addPlayer(state, 'p2', { accountBalance: 1000 });
-      // One utility owned: rent is diceResult * 4.
-      own(state, 12, 'p2', { color: 'company' });
-      resolveTile(state, 'p1', 8);
-      expect(state.players.p1.accountBalance).toBe(968);
-      expect(state.players.p2.accountBalance).toBe(1032);
-    } finally {
-      (tileState[12] as unknown as { tileType: string }).tileType = originalType;
-    }
-  });
-
-  it('charges an expense tile against the bank', () => {
-    const originalType = tileState[4].tileType;
-    (tileState[4] as unknown as { tileType: string }).tileType = 'expense';
-    try {
-      const state = makeState();
-      addPlayer(state, 'p1', { currentTile: 4, accountBalance: 1000 });
-      resolveTile(state, 'p1', 0);
-      // tile 4 taxAmount is 200.
-      expect(state.players.p1.accountBalance).toBe(800);
-    } finally {
-      (tileState[4] as unknown as { tileType: string }).tileType = originalType;
-    }
   });
 
   it('passes turn on unhandled custom cell types (stage 1 behavior)', () => {

@@ -16,7 +16,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     if (state.turnInfo.pendingLoanPayment) return;
     if (state.turnInfo.pendingDebtResolution) return;
     if (player.accountBalance < JAIL_BAIL_AMOUNT) {
-      sendToLog(state, `${player.name} can't afford the $${JAIL_BAIL_AMOUNT} bail.`);
+      sendToLog(state, `${player.name} недостаточно средств для залога $${JAIL_BAIL_AMOUNT}.`);
       io.to(room.id).emit('update', state);
       return;
     }
@@ -24,7 +24,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     state.boardState.restFund = roundMoney(state.boardState.restFund + JAIL_BAIL_AMOUNT);
     player.isJail = false;
     player.jailRounds = 0;
-    sendToLog(state, `${player.name} paid $${JAIL_BAIL_AMOUNT} bail into Rest fund and is free to move.`);
+    sendToLog(state, `${player.name} оплатил залог $${JAIL_BAIL_AMOUNT} в фонд «Отдых» и вышел из тюрьмы.`);
     io.to(room.id).emit('update', state);
   });
 
@@ -41,7 +41,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     player.getOutOfJailCards -= 1;
     player.isJail = false;
     player.jailRounds = 0;
-    sendToLog(state, `${player.name} used a Get Out Of Jail Free card.`);
+    sendToLog(state, `${player.name} использовал карту освобождения из тюрьмы.`);
     io.to(room.id).emit('update', state);
   });
 }

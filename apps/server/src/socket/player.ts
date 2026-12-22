@@ -62,10 +62,10 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
         connected: true,
       });
       socket.emit('session assigned', { sessionToken, playerId: id, roomId });
-      sendToLog(state, `${newName} joined the game as ${color}`);
+      sendToLog(state, `${newName} присоединился к игре (цвет: ${color}).`);
       state.boardState.players = Object.keys(state.players);
     } else {
-      sendToLog(state, `${newName}, game has already started, you are not able to join!`);
+      sendToLog(state, `${newName}, игра уже началась — присоединиться нельзя!`);
     }
     io.to(roomId).emit('update', state);
   });
@@ -94,7 +94,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
       clearTimeout(room.debtGraceTimer);
       room.debtGraceTimer = undefined;
     }
-    sendToLog(room.state, `${player.name} reconnected to the game.`);
+    sendToLog(room.state, `${player.name} переподключился к игре.`);
     socket.emit('session assigned', {
       sessionToken: session.sessionToken,
       playerId: session.playerId,
@@ -121,7 +121,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
           }
         }
       }
-      sendToLog(state, `${state.players[playerId].name} disconnected (slot reserved for reconnect).`);
+      sendToLog(state, `${state.players[playerId].name} отключился (слот сохранён для переподключения).`);
       if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) {
         if (room.debtGraceTimer) {
           clearTimeout(room.debtGraceTimer);
@@ -145,7 +145,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     if (state.players[playerId]) {
       const playerName = state.players[playerId].name;
       room.colors.push(state.players[playerId].color);
-      sendToLog(state, `${playerName} left the game.`);
+      sendToLog(state, `${playerName} покинул игру.`);
       delete state.players[playerId];
       for (let i = 0; i < 40; i++) {
         if (state.boardState.ownedProps[i] && state.boardState.ownedProps[i].id === playerId) {
