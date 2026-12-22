@@ -167,7 +167,7 @@ describe('Stage 5: Socket.IO Chat, Private Whisper & Host Sync', () => {
       });
       cA.emit('send chat', '<b>Hello</b> everyone');
       const publicMsg = await publicMsgPromise;
-      expect(publicMsg.text).toBe('&lt;b&gt;Hello&lt;/b&gt; everyone');
+      expect(publicMsg.text).toBe('<b>Hello</b> everyone');
       expect(publicMsg.isWhisper).toBeUndefined();
       expect(room.state.boardState.chatMessages).toHaveLength(1);
       expect(room.state.boardState.logs.length).toBe(logsBefore);

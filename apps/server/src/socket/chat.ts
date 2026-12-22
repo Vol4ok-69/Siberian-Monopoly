@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import type { ChatMessage } from '@monopoly/shared';
-import { date, escapeHtml } from '../game';
+import { date } from '../game';
 import { getRoom, getSocketPlayerId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 
 const MAX_CHAT_LENGTH = 300;
 const MAX_STORED_CHAT_MESSAGES = 100;
+
+const sanitizeChatText = (raw: string): string =>
+  // eslint-disable-next-line no-control-regex
+  raw.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').trim().slice(0, MAX_CHAT_LENGTH);
 
 export function registerChatHandlers(io: AppServer, socket: AppSocket): void {
   // Public room chat message (NEVER added to boardState.logs).
@@ -13,7 +17,7 @@ export function registerChatHandlers(io: AppServer, socket: AppSocket): void {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     if (typeof rawMessage !== 'string') return;
-    const trimmed = rawMessage.trim().slice(0, MAX_CHAT_LENGTH);
+    const trimmed = sanitizeChatText(rawMessage);
     if (!trimmed) return;
 
     const { state } = room;
@@ -29,7 +33,7 @@ export function registerChatHandlers(io: AppServer, socket: AppSocket): void {
       senderId: playerId,
       senderName,
       senderColor,
-      text: escapeHtml(trimmed),
+      text: trimmed,
       timestamp: date(),
     };
 
@@ -50,7 +54,7 @@ export function registerChatHandlers(io: AppServer, socket: AppSocket): void {
     const { recipientId, message } = payload;
     if (typeof recipientId !== 'string' || typeof message !== 'string') return;
 
-    const trimmed = message.trim().slice(0, MAX_CHAT_LENGTH);
+    const trimmed = sanitizeChatText(message);
     if (!trimmed) return;
 
     const { state } = room;
@@ -66,7 +70,7 @@ export function registerChatHandlers(io: AppServer, socket: AppSocket): void {
       senderId,
       senderName: sender.name,
       senderColor: sender.color,
-      text: escapeHtml(trimmed),
+      text: trimmed,
       timestamp: date(),
       isWhisper: true,
       recipientId,

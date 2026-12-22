@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { sanitizeName, sendToLog, clearPlayerTrades } from '../game';
+import { sanitizeName, sendToLog, clearPlayerTrades, declareBankruptcy } from '../game';
 import {
+  DEBT_DISCONNECT_GRACE_MS,
   getOrCreateRoom,
   getRoom,
   deleteRoom,
@@ -8,8 +9,7 @@ import {
   getSocketPlayerId,
 } from '../rooms';
 import type { AppServer, AppSocket } from './types';
-import { endAuction } from './auction';
-import { clearAllTradeTimers } from './trade';
+import { clearAllGameTimers, endAuction, syncTurnTimer } from './auction';
 
 export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
   // A player joins a room. This is the only handler that runs before the socket
@@ -90,6 +90,10 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     void socket.join(session.playerId);
 
     player.connected = true;
+    if (room.debtGraceTimer && room.state.turnInfo.pendingDebtResolution?.debtorId === session.playerId) {
+      clearTimeout(room.debtGraceTimer);
+      room.debtGraceTimer = undefined;
+    }
     sendToLog(room.state, `${player.name} reconnected to the game.`);
     socket.emit('session assigned', {
       sessionToken: session.sessionToken,
@@ -118,6 +122,22 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
         }
       }
       sendToLog(state, `${state.players[playerId].name} disconnected (slot reserved for reconnect).`);
+      if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) {
+        if (room.debtGraceTimer) {
+          clearTimeout(room.debtGraceTimer);
+        }
+        room.debtGraceTimer = setTimeout(() => {
+          room.debtGraceTimer = undefined;
+          if (!room.state.boardState.gameStarted || room.state.boardState.winner) return;
+          if (room.state.turnInfo.pendingDebtResolution?.debtorId !== playerId) return;
+          if (room.state.players[playerId]?.connected !== false) return;
+          const res = declareBankruptcy(room.state, playerId);
+          if (res.success) {
+            syncTurnTimer(io, room);
+            io.to(room.id).emit('update', room.state);
+          }
+        }, DEBT_DISCONNECT_GRACE_MS);
+      }
       io.to(room.id).emit('update', state);
       return;
     }
@@ -149,10 +169,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
 
     // Drop the room entirely once no players remain.
     if (state.boardState.players.length === 0) {
-      if (room.turnTimer) clearInterval(room.turnTimer);
-      if (room.auctionTimer) clearInterval(room.auctionTimer);
-      if (room.accelerationTimer) clearInterval(room.accelerationTimer);
-      clearAllTradeTimers(room);
+      clearAllGameTimers(room);
       deleteRoom(room.id);
       return;
     }

@@ -1,26 +1,32 @@
-import { tileState, roundMoney } from '@monopoly/shared';
+import { tileState, roundMoney, isPropertyTradable } from '@monopoly/shared';
 import { checkBalance, sendToLog, processLoanPayment, settleDebt } from '../game';
 import { getRoom, getSocketPlayerId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { syncTurnTimer } from './auction';
 
+const isValidTileId = (tileID: unknown): tileID is number =>
+  typeof tileID === 'number' && Number.isInteger(tileID) && tileID >= 0 && tileID < 40;
+
+const isPositiveFinitePrice = (price: unknown): price is number =>
+  typeof price === 'number' && Number.isFinite(price) && price > 0;
+
 export function registerTradingHandlers(io: AppServer, socket: AppSocket): void {
   // List a property on the open market.
   socket.on('put on open market', (saleInfo) => {
     const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    if (!room || !saleInfo || typeof saleInfo !== 'object') return;
     const { state } = room;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
     const { tileID, price } = saleInfo;
+    if (!isValidTileId(tileID) || !isPositiveFinitePrice(price)) return;
     const tileName = tileState[tileID].streetName;
     const playerId = getSocketPlayerId(socket);
     const sellerName = state.players[playerId]?.name;
-    // Only the tile's owner may list it, and the price must be positive.
-    const owner = state.boardState.ownedProps[tileID];
-    if (!sellerName || !owner || owner.id !== playerId) return;
-    if (!(price > 0)) return;
+    // Only the tile's owner may list it, and it must have no buildings in its color group.
+    if (!sellerName || !isPropertyTradable(state, playerId, tileID)) return;
     state.boardState.openMarket[tileID] = {
       seller: playerId,
-      price,
+      price: roundMoney(price),
       sellerName,
       tileName,
     };
@@ -32,7 +38,9 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
     const tile = Number(item);
+    if (!isValidTileId(tile)) return;
     if (!state.boardState.openMarket[tile]) return;
     const playerId = getSocketPlayerId(socket);
     if (state.boardState.openMarket[tile].seller !== playerId) return;
@@ -48,7 +56,9 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
     const tile = Number(item);
+    if (!isValidTileId(tile)) return;
     const playerId = getSocketPlayerId(socket);
     if (!state.boardState.openMarket[tile] || !state.players[playerId]) return;
     const {
@@ -88,9 +98,11 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
   // Make a private offer to a property owner.
   socket.on('make offer', (item) => {
     const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    if (!room || !item || typeof item !== 'object') return;
     const { state } = room;
-    const { tileID } = item;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
+    const { tileID, price } = item;
+    if (!isValidTileId(tileID) || !isPositiveFinitePrice(price)) return;
     // The buyer is always the socket making the offer — never trust a
     // client-supplied playerId, which could be spoofed to impersonate someone.
     const buyerId = getSocketPlayerId(socket);
@@ -101,18 +113,20 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     if (!buyerName || !tileOwner) return;
     const tileName = tileState[tileID].streetName;
     io.to(tileOwner).emit('offer on prop', {
-      ...item, playerId: buyerId, buyerName, tileName,
+      ...item, price: roundMoney(price), playerId: buyerId, buyerName, tileName,
     });
   });
 
   // Owner declines a private offer.
   socket.on('decline offer', (offer) => {
     const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    if (!room || !offer || typeof offer !== 'object') return;
     const { state } = room;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
     const {
       playerId, tileID, price, tileName,
     } = offer;
+    if (!isValidTileId(tileID)) return;
     const ownerID = state.boardState.ownedProps[tileID]?.id;
     // Only the property's owner may decline an offer for it.
     if (!ownerID || ownerID !== getSocketPlayerId(socket)) return;
@@ -123,11 +137,15 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
   // Owner accepts a private offer.
   socket.on('accept offer', (offer) => {
     const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    if (!room || !offer || typeof offer !== 'object') return;
     const { state } = room;
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
     const {
-      playerId, tileID, price, tileName,
+      playerId, tileID, tileName,
     } = offer;
+    const rawPrice = offer.price;
+    if (!isValidTileId(tileID) || !isPositiveFinitePrice(rawPrice)) return;
+    const price = roundMoney(rawPrice);
     const ownerID = state.boardState.ownedProps[tileID]?.id;
     // Only the property's owner may accept, and the buyer must still exist.
     if (!ownerID || ownerID !== getSocketPlayerId(socket) || !state.players[playerId]) return;

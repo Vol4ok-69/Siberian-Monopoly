@@ -14,6 +14,8 @@ export interface PlayerSession {
   disconnectedAt?: number;
 }
 
+export const DEBT_DISCONNECT_GRACE_MS = 120_000;
+
 export interface Room {
   id: string;
   state: GameState;
@@ -31,6 +33,8 @@ export interface Room {
   tradeTimers?: Map<string, ReturnType<typeof setTimeout>>;
   // Interval handle for party acceleration / deflation checks.
   accelerationTimer?: ReturnType<typeof setInterval>;
+  // Grace timer for auto-bankrupting a disconnected debtor.
+  debtGraceTimer?: ReturnType<typeof setTimeout>;
   // Set of acceleration tiers for which a 60s warning was already emitted.
   warnedAccelerationTiers?: Set<number>;
   // Server-only session tokens mapped by token (NEVER stored inside GameState).

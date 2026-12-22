@@ -128,21 +128,55 @@ export const applyCard = (
   }
 
   if (typeof card.collectFromEachPlayer === 'number') {
-    const amount = card.collectFromEachPlayer;
+    const amount = roundMoney(card.collectFromEachPlayer);
+    let firstDebtorId: string | null = null;
     Object.keys(state.players).forEach((otherId) => {
       if (otherId === playerId) return;
-      state.players[otherId].accountBalance = roundMoney(state.players[otherId].accountBalance - amount);
-      player.accountBalance = roundMoney(player.accountBalance + amount);
+      const other = state.players[otherId];
+      if (!other) return;
+      if (other.accountBalance >= amount) {
+        other.accountBalance = roundMoney(other.accountBalance - amount);
+        player.accountBalance = roundMoney(player.accountBalance + amount);
+      } else if (!firstDebtorId && !state.turnInfo.pendingDebtResolution) {
+        firstDebtorId = otherId;
+      }
     });
+    if (firstDebtorId) {
+      createDebtResolution(state, {
+        debtorId: firstDebtorId,
+        creditorType: 'player',
+        creditorId: playerId,
+        amount,
+        reason: 'rent',
+        tileIndex: player.currentTile,
+        resumeNextTurn: true,
+      });
+      return { delegatedTurn: true };
+    }
   }
 
   if (typeof card.payEachPlayer === 'number') {
-    const amount = card.payEachPlayer;
-    Object.keys(state.players).forEach((otherId) => {
-      if (otherId === playerId) return;
-      state.players[otherId].accountBalance = roundMoney(state.players[otherId].accountBalance + amount);
-      player.accountBalance = roundMoney(player.accountBalance - amount);
-    });
+    const amount = roundMoney(card.payEachPlayer);
+    const otherIds = Object.keys(state.players).filter((id) => id !== playerId);
+    const totalDue = roundMoney(amount * otherIds.length);
+    if (totalDue > 0) {
+      if (player.accountBalance >= totalDue) {
+        otherIds.forEach((otherId) => {
+          state.players[otherId].accountBalance = roundMoney(state.players[otherId].accountBalance + amount);
+          player.accountBalance = roundMoney(player.accountBalance - amount);
+        });
+      } else {
+        createDebtResolution(state, {
+          debtorId: playerId,
+          creditorType: 'bank',
+          amount: totalDue,
+          reason: 'tax',
+          tileIndex: player.currentTile,
+          resumeNextTurn: true,
+        });
+        return { delegatedTurn: true };
+      }
+    }
   }
 
   if (card.getOutOfJailFree) {
@@ -522,11 +556,13 @@ export const handleJailRoll = (state: GameState, playerId: string, dice: DiceVal
   const diceResult = dice.dice1 + dice.dice2;
   state.boardState.diceValue = dice;
 
+  let escaped = false;
   if (dice.dice1 === dice.dice2) {
     player.currentTile = (currentTile + diceResult) % 40;
     player.isJail = false;
     player.jailRounds = 0;
     sendToLog(state, `${name} got lucky and escaped jail!`);
+    escaped = true;
   } else if (jailRounds === 2) {
     if (player.accountBalance < JAIL_BAIL_AMOUNT) {
       createDebtResolution(state, {
@@ -545,9 +581,14 @@ export const handleJailRoll = (state: GameState, playerId: string, dice: DiceVal
     player.isJail = false;
     player.jailRounds = 0;
     sendToLog(state, `${name} paid $${JAIL_BAIL_AMOUNT} fine into Rest fund and got out of jail.`);
+    escaped = true;
   } else {
     player.jailRounds += 1;
     sendToLog(state, `${name} has to stay in jail.`);
+  }
+  if (escaped) {
+    resolveTile(state, playerId, diceResult);
+    return;
   }
   nextTurn(state);
 };

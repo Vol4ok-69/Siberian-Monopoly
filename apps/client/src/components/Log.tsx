@@ -125,7 +125,7 @@ export default function Log() {
               <span style={{ color: m.senderColor, fontWeight: 'bold' }}>{m.senderName}</span>
               {m.isWhisper && m.recipientName ? <span style={{ color: '#6a1b9a' }}>{` → ${m.recipientName}`}</span> : null}
               {': '}
-              <span dangerouslySetInnerHTML={{ __html: m.text }} />
+              <span>{m.text}</span>
             </motion.p>
           ))
         )}

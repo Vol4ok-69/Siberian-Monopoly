@@ -15,6 +15,7 @@ import type { Room } from '../rooms';
 import { getRoom, getSocketPlayerId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import type { GameState } from '@monopoly/shared';
+import { clearAllTradeTimers } from './trade';
 
 // Helper: resolve party turn timer duration from room settings or board state (0 = disabled, 30, 60, 90, 120).
 export const getPartyTurnDuration = (state: GameState, room?: Room): number => {
@@ -38,6 +39,20 @@ export const clearRoomTimers = (room: Room): void => {
     room.auctionTimer = undefined;
   }
   room.activeTurnPlayerId = undefined;
+};
+
+// Clear every timer in the room (used when the game ends or the room is deleted).
+export const clearAllGameTimers = (room: Room): void => {
+  clearRoomTimers(room);
+  if (room.accelerationTimer) {
+    clearInterval(room.accelerationTimer);
+    room.accelerationTimer = undefined;
+  }
+  if (room.debtGraceTimer) {
+    clearTimeout(room.debtGraceTimer);
+    room.debtGraceTimer = undefined;
+  }
+  clearAllTradeTimers(room);
 };
 
 export const startAccelerationTimer = (io: AppServer, room: Room): void => {
@@ -145,8 +160,12 @@ export const syncTurnTimer = (io: AppServer, room: Room): void => {
     io.to(room.id).emit('global event started', room.state.turnInfo.lastGlobalEventNotification);
     delete room.state.turnInfo.lastGlobalEventNotification;
   }
-  if (!room.state.boardState.gameStarted || room.state.boardState.winner) {
+  if (!room.state.boardState.gameStarted) {
     clearRoomTimers(room);
+    return;
+  }
+  if (room.state.boardState.winner) {
+    clearAllGameTimers(room);
     return;
   }
   if (room.state.boardState.auction) {
