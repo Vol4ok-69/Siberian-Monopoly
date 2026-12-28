@@ -17,10 +17,12 @@ import TradePanel from './dashboard/TradePanel';
 import DebtResolutionPanel from './dashboard/DebtResolutionPanel';
 import EventBanner from './dashboard/EventBanner';
 import WinnerBanner from './dashboard/WinnerBanner';
+import GuideModal from './dashboard/GuideModal';
 
 export default function Dashboard() {
   const { state, playerId, socketFunctions } = useContext(stateContext);
   const displayPositions = useContext(displayPositionsContext);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   // The buy prompt is driven by authoritative server state, which updates the
   // instant the move resolves — but the token is still walking there. Hold the
@@ -105,9 +107,13 @@ export default function Dashboard() {
               </div>
             );
           })() : null}
+          <button type="button" className="guide-open-btn" onClick={() => setGuideOpen(true)}>
+            Справочник
+          </button>
         </section>
         <MarketPlace />
       </section>
+      <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </section>
   );
 }

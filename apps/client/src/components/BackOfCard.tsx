@@ -199,7 +199,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
         <section className="tile-back__details--wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '0.35vmin', padding: '0.2vmin 0.3vmin' }}>
           <p className="tile-back__details"><strong>Выберите 1 из 4 действий:</strong></p>
           <p className="tile-back__details"><strong>1. Кубышка</strong> - забрать весь фонд «Отдых» (налоги, залоги, штрафы «Шанса», аренда в тюрьме).</p>
-          <p className="tile-back__details"><strong>2. Казино ($100)</strong> - 1 кубик: 1 &gt; +$600, 2 &gt; +$400, 3 &gt; +$200, 4–6 &gt; проигрыш.</p>
+          <p className="tile-back__details"><strong>2. Казино ($100)</strong> - выбрать 1–3 числа (1–6) и бросить кубик: угадано за 1 число → $600, за 2 → $400, за 3 → $200; проигрыш → $100 в «Кубышку».</p>
           <p className="tile-back__details"><strong>3. Портал</strong> - пул из 3–10 клеток (+$20 за каждую сверх 3), затем перенос на выбранную.</p>
           <p className="tile-back__details"><strong>4. Срочный выкуп</strong> - продать свою компанию банку за 150% цены (заложенную - 150% от выкупа).</p>
         </section>
