@@ -200,14 +200,14 @@ describe('Live bug fixes', () => {
     const { server, io } = createServer();
     registerSocketHandlers(io);
     await new Promise<void>((resolve) => {
-      server.listen(0, () => resolve());
+      server.listen(0, '127.0.0.1', () => resolve());
     });
     const addr = server.address();
     const port = typeof addr === 'object' && addr ? addr.port : 0;
     const roomId = 'IOSPAU';
 
-    const c1: ClientSocket = ioc(`http://localhost:${port}`);
-    const c2: ClientSocket = ioc(`http://localhost:${port}`);
+    const c1: ClientSocket = ioc(`http://127.0.0.1:${port}`, { forceNew: true });
+    const c2: ClientSocket = ioc(`http://127.0.0.1:${port}`, { forceNew: true });
 
     try {
       await Promise.all([
@@ -226,8 +226,11 @@ describe('Live bug fixes', () => {
           client.on('update', handler);
         });
 
-      const joinedBoth = waitUpdate(c1, (s) => Object.keys(s.players).length === 2);
+      const joinedFirst = waitUpdate(c1, (s) => Object.keys(s.players).length === 1);
       c1.emit('new player', 'Alice', roomId);
+      await joinedFirst;
+
+      const joinedBoth = waitUpdate(c1, (s) => Object.keys(s.players).length === 2);
       c2.emit('new player', 'Bob', roomId);
       await joinedBoth;
 
@@ -263,6 +266,8 @@ describe('Live bug fixes', () => {
     } finally {
       c1.close();
       c2.close();
+      const activeRoom = getRoom(roomId);
+      if (activeRoom) clearAllGameTimers(activeRoom);
       deleteRoom(roomId);
       void io.close();
       server.close();

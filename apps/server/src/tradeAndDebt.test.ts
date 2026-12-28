@@ -259,7 +259,7 @@ describe('Stage 4B: DEBT_RESOLUTION & Bankruptcy', () => {
     addPlayer(sRent, 'p1', { accountBalance: 5, currentTile: 6 });
     addPlayer(sRent, 'p2', { accountBalance: 1000 });
     sRent.boardState.ownedProps[6] = { id: 'p2', color: 'blue', houses: 0, mortgaged: false }; // rent $6
-    resolveTile(sRent, 'p1', 4);
+    resolveTile(sRent, 'p1', 4, { disableRareTraits: true });
     if (sRent.turnInfo.pendingRentPayment) payPendingRent(sRent, 'p1');
     expect(sRent.turnInfo.pendingDebtResolution?.creditorType).toBe('player');
     expect(sRent.turnInfo.pendingDebtResolution?.amount).toBe(6);
@@ -270,7 +270,7 @@ describe('Stage 4B: DEBT_RESOLUTION & Bankruptcy', () => {
     addPlayer(sJailRent, 'p1', { accountBalance: 5, currentTile: 6 });
     addPlayer(sJailRent, 'p2', { accountBalance: 1000, isJail: true });
     sJailRent.boardState.ownedProps[6] = { id: 'p2', color: 'blue', houses: 0, mortgaged: false };
-    resolveTile(sJailRent, 'p1', 4);
+    resolveTile(sJailRent, 'p1', 4, { disableRareTraits: true });
     if (sJailRent.turnInfo.pendingRentPayment) payPendingRent(sJailRent, 'p1');
     expect(sJailRent.turnInfo.pendingDebtResolution?.creditorType).toBe('restFund');
 
@@ -346,7 +346,7 @@ describe('Stage 4B: DEBT_RESOLUTION & Bankruptcy', () => {
     state.boardState.ownedProps[6] = { id: 'p2', color: 'blue', houses: 0, mortgaged: false };
     state.boardState.ownedProps[5] = { id: 'p1', color: 'red', houses: 0, mortgaged: false };
 
-    resolveTile(state, 'p1', 4);
+    resolveTile(state, 'p1', 4, { disableRareTraits: true });
     if (state.turnInfo.pendingRentPayment) payPendingRent(state, 'p1');
     expect(state.turnInfo.pendingDebtResolution?.debtorId).toBe('p1');
 
@@ -376,7 +376,7 @@ describe('Stage 4B: DEBT_RESOLUTION & Bankruptcy', () => {
     state.boardState.ownedProps[6] = { id: 'p2', color: 'blue', houses: 0, mortgaged: false };
     state.boardState.ownedProps[5] = { id: 'p1', color: 'red', houses: 0, mortgaged: false };
 
-    resolveTile(state, 'p1', 4);
+    resolveTile(state, 'p1', 4, { disableRareTraits: true });
     if (state.turnInfo.pendingRentPayment) payPendingRent(state, 'p1');
     expect(state.turnInfo.pendingDebtResolution?.debtorId).toBe('p1');
 

@@ -556,7 +556,7 @@ describe('Stage 3: Automotive Companies (Автомобильные компан
     state.boardState.currentPlayer.id = 'visitor';
     own(state, 5, 'owner');
 
-    resolveTile(state, 'visitor', 0);
+    resolveTile(state, 'visitor', 0, { disableRareTraits: true });
     expect(state.turnInfo.pendingRentPayment?.amount).toBe(25);
     expect(payPendingRent(state, 'visitor')).toBe(true);
 
