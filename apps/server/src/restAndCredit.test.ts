@@ -234,8 +234,14 @@ describe('Stage 4A: Rest Cell (4 mutually exclusive actions)', () => {
     // Cannot select tile outside portalPool
     expect(resolveRestAction(state, 'p1', { action: 'portal_select', targetTileIndex: 15 }).success).toBe(false);
 
-    // Step 2: select gamedev tile 12 -> pays 10 * 9 = $90 to p2
-    const sel = resolveRestAction(state, 'p1', { action: 'portal_select', targetTileIndex: 12 });
+    // Step 2: select gamedev tile 12 -> pays 10 * 9 = $90 to p2; suppress random rare trait (gamedev_wipe)
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    let sel: ReturnType<typeof resolveRestAction>;
+    try {
+      sel = resolveRestAction(state, 'p1', { action: 'portal_select', targetTileIndex: 12 });
+    } finally {
+      randomSpy.mockRestore();
+    }
     expect(sel.success).toBe(true);
     expect(state.players.p1.currentTile).toBe(12);
     expect(state.turnInfo.pendingRentPayment?.amount).toBe(90);

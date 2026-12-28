@@ -98,8 +98,13 @@ describe('Audit P0: handleJailRoll resolves landing tile', () => {
     addPlayer(state, 'p2', { accountBalance: 1000 });
     state.boardState.ownedProps[14] = { id: 'p2', color: 'blue', houses: 0, mortgaged: false };
 
-    // Double 2+2 = 4 -> lands on tile 14 (owned by p2)
-    handleJailRoll(state, 'p1', { dice1: 2, dice2: 2 });
+    // Double 2+2 = 4 -> lands on tile 14 (owned by p2); suppress random rare trait (social_shadow_ban)
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    try {
+      handleJailRoll(state, 'p1', { dice1: 2, dice2: 2 });
+    } finally {
+      randomSpy.mockRestore();
+    }
 
     expect(state.players.p1.isJail).toBe(false);
     expect(state.players.p1.currentTile).toBe(14);
