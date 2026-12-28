@@ -1,12 +1,12 @@
 import { resolveRestAction } from '../game';
-import { getRoom, getSocketPlayerId } from '../rooms';
+import { getRoom, getSocketPlayerId, isGameActive } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { syncTurnTimer } from './auction';
 
 export function registerRestHandlers(io: AppServer, socket: AppSocket): void {
   socket.on('rest action', (payload) => {
     const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    if (!room || !isGameActive(room.state)) return;
     if (!payload || typeof payload !== 'object' || !('action' in payload)) return;
 
     const playerId = getSocketPlayerId(socket);

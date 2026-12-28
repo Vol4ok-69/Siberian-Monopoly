@@ -234,8 +234,9 @@ describe('Audit P0: Socket.IO trading validation, chat escaping, and debt grace 
   });
 
   it('stores plain sanitized text in ChatMessage without HTML entity double-escaping', async () => {
+    const roomId = `${ROOM}-CHAT`;
     const c1 = await connect();
-    c1.emit('new player', 'Alice', ROOM);
+    c1.emit('new player', 'Alice', roomId);
     await wait(50);
 
     const received = new Promise<ChatMessage>((resolve) => {
@@ -246,6 +247,7 @@ describe('Audit P0: Socket.IO trading validation, chat escaping, and debt grace 
 
     expect(msg.text).toBe('<b>hi</b> & "test" ok');
     c1.disconnect();
+    deleteRoom(roomId);
     await wait(50);
   });
 

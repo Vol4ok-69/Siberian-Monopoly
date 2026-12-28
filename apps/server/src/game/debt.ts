@@ -117,8 +117,31 @@ export const settleDebt = (
 
   if (debt.creditorType === 'player' && debt.creditorId && state.players[debt.creditorId]) {
     const creditor = state.players[debt.creditorId];
-    creditor.accountBalance = roundMoney(creditor.accountBalance + debt.amount);
-    sendToLog(state, `${debtor.name} погасил долг $${debt.amount} перед ${creditor.name}.`);
+    if (debt.reason === 'rent') {
+      if (creditor.isJail) {
+        state.boardState.restFund = roundMoney(state.boardState.restFund + debt.amount);
+        sendToLog(
+          state,
+          `${debtor.name} погасил долг по аренде $${debt.amount}, но ${creditor.name} в тюрьме (средства переведены в фонд «Отдых»).`,
+        );
+      } else {
+        const taxRate = state.boardState.currentRentTax ?? 0;
+        const netPayout = taxRate > 0 ? roundMoney(debt.amount * (1 - taxRate)) : debt.amount;
+        creditor.accountBalance = roundMoney(creditor.accountBalance + netPayout);
+        if (taxRate > 0) {
+          const burned = roundMoney(debt.amount - netPayout);
+          sendToLog(
+            state,
+            `${debtor.name} погасил долг по аренде $${debt.amount} перед ${creditor.name} (получено $${netPayout}, дефляционный налог $${burned} сгорел).`,
+          );
+        } else {
+          sendToLog(state, `${debtor.name} погасил долг $${debt.amount} перед ${creditor.name}.`);
+        }
+      }
+    } else {
+      creditor.accountBalance = roundMoney(creditor.accountBalance + debt.amount);
+      sendToLog(state, `${debtor.name} погасил долг $${debt.amount} перед ${creditor.name}.`);
+    }
   } else if (debt.creditorType === 'restFund') {
     state.boardState.restFund = roundMoney(state.boardState.restFund + debt.amount);
     sendToLog(state, `${debtor.name} погасил долг $${debt.amount} в фонд «Отдых».`);

@@ -79,6 +79,10 @@ export const repayLoan = (state: GameState, playerId: string): CreditActionResul
   if (!player.activeLoan) {
     return { success: false, error: 'У вас нет активного кредита' };
   }
+  const activeDebt = state.turnInfo.pendingDebtResolution;
+  if (activeDebt && !(activeDebt.debtorId === playerId && activeDebt.reason === 'loan')) {
+    return { success: false, error: 'Нельзя досрочно погасить кредит во время урегулирования другого долга' };
+  }
 
   const payoff = player.activeLoan.remainingBalance;
   if (player.accountBalance < payoff) {
@@ -117,7 +121,7 @@ export const processLoanPayment = (
 
   if (player.accountBalance < payment) {
     state.turnInfo.pendingLoanPayment = true;
-    if (!options?.silentOnInsufficient) {
+    if (!options?.silentOnInsufficient && !state.turnInfo.pendingDebtResolution) {
       createDebtResolution(state, {
         debtorId: playerId,
         creditorType: 'bank',

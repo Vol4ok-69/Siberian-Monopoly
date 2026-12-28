@@ -17,7 +17,10 @@ export const sanitizeName = (value: unknown): string => (typeof value === 'strin
   .trim()
   .slice(0, 20);
 
-// Append a message to a room's game log.
+const MAX_STORED_LOGS = 200;
+
+// Append a message to a room's game log (capped to the last MAX_STORED_LOGS entries).
 export const sendToLog = (state: GameState, text: string): void => {
-  state.boardState.logs = [...state.boardState.logs, `${date()} - ${text}`];
+  const next = [...state.boardState.logs, `${date()} - ${text}`];
+  state.boardState.logs = next.length > MAX_STORED_LOGS ? next.slice(-MAX_STORED_LOGS) : next;
 };

@@ -1,6 +1,6 @@
 import { JAIL_BAIL_AMOUNT, JAIL_TILE_INDEX, roundMoney } from '@monopoly/shared';
 import { sendToLog } from '../game';
-import { getRoom, getSocketPlayerId } from '../rooms';
+import { getRoom, getSocketPlayerId, isGameActive } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 
 export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
@@ -9,6 +9,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
+    if (!isGameActive(state)) return;
     const playerId = getSocketPlayerId(socket);
     const player = state.players[playerId];
     if (!player || !player.isJail) return;
@@ -34,6 +35,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
+    if (!isGameActive(state)) return;
     const playerId = getSocketPlayerId(socket);
     const player = state.players[playerId];
     if (!player || !player.isJail) return;

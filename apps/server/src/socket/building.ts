@@ -36,14 +36,10 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     sellHouse(state, playerId, tileID);
     if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) {
       settleDebt(state, playerId, { silentOnInsufficient: true });
-      if (!state.turnInfo.pendingDebtResolution) {
-        syncTurnTimer(io, room);
-      }
+      syncTurnTimer(io, room);
     } else if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === playerId) {
       processLoanPayment(state, playerId, { silentOnInsufficient: true });
-      if (!state.turnInfo.pendingLoanPayment) {
-        syncTurnTimer(io, room);
-      }
+      syncTurnTimer(io, room);
     }
     io.to(room.id).emit('update', state);
   });
@@ -59,14 +55,10 @@ export function registerBuildingHandlers(io: AppServer, socket: AppSocket): void
     mortgageProperty(state, playerId, tileID);
     if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) {
       settleDebt(state, playerId, { silentOnInsufficient: true });
-      if (!state.turnInfo.pendingDebtResolution) {
-        syncTurnTimer(io, room);
-      }
+      syncTurnTimer(io, room);
     } else if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === playerId) {
       processLoanPayment(state, playerId, { silentOnInsufficient: true });
-      if (!state.turnInfo.pendingLoanPayment) {
-        syncTurnTimer(io, room);
-      }
+      syncTurnTimer(io, room);
     }
     io.to(room.id).emit('update', state);
   });

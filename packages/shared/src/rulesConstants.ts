@@ -66,6 +66,7 @@ export const getEligibleBuyoutTiles = (state: GameState, playerId: string): numb
     const tileIndex = Number(tileIdStr);
     const tile = tileState[tileIndex];
     if (!tile || typeof tile.price !== 'number') continue;
+    if ((owned.sealedRounds ?? 0) > 0) continue;
 
     if (tile.tileType === 'car' || tile.tileType === 'gamedev') {
       result.push(tileIndex);
@@ -147,6 +148,7 @@ export const isPropertyTradable = (
   const tile = tileState[tileIndex];
   if (!owned || owned.id !== ownerId || !tile || typeof tile.price !== 'number') return false;
   if ((owned.houses ?? 0) > 0) return false;
+  if ((owned.sealedRounds ?? 0) > 0) return false;
   if (tile.tileType === 'car' || tile.tileType === 'gamedev') return true;
   const group = tile.color ? colorGroups[tile.color] : undefined;
   if (!group || group.length === 0) return true;

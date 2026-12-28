@@ -440,15 +440,12 @@ describe('Stage 4A: Banking Credit System', () => {
       processLoanPayment(room.state, 'p1');
       expect(room.state.turnInfo.pendingLoanPayment).toBe(true);
 
+      // With pendingLoanPayment active, startTurnTimer refuses to run a turn timer at all (no loop/spam)
       startTurnTimer(mockIo, room);
-      expect(room.turnTimer).toBeDefined();
-
-      // Advance 30s -> timer MUST stop, no infinite loop, no duplicate logs
-      vi.advanceTimersByTime(30000);
       expect(room.turnTimer).toBeUndefined();
       const logCount = room.state.boardState.logs.length;
 
-      vi.advanceTimersByTime(90000);
+      vi.advanceTimersByTime(120000);
       expect(room.state.boardState.logs.length).toBe(logCount);
       expect(room.state.turnInfo.pendingLoanPayment).toBe(true);
     } finally {

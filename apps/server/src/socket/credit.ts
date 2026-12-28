@@ -1,12 +1,12 @@
 import { takeLoan, repayLoan, settleDebt } from '../game';
-import { getRoom, getSocketPlayerId } from '../rooms';
+import { getRoom, getSocketPlayerId, isGameActive } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { syncTurnTimer } from './auction';
 
 export function registerCreditHandlers(io: AppServer, socket: AppSocket): void {
   socket.on('take loan', (payload) => {
     const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    if (!room || !isGameActive(room.state)) return;
     if (!payload || typeof payload.amount !== 'number' || typeof payload.term !== 'number') return;
 
     const playerId = getSocketPlayerId(socket);
@@ -22,7 +22,7 @@ export function registerCreditHandlers(io: AppServer, socket: AppSocket): void {
 
   socket.on('repay loan', () => {
     const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    if (!room || !isGameActive(room.state)) return;
 
     const result = repayLoan(room.state, getSocketPlayerId(socket));
     if (!result.success) return;

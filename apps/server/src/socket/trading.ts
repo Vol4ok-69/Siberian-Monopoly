@@ -1,14 +1,25 @@
 import { tileState, roundMoney, isPropertyTradable } from '@monopoly/shared';
 import { checkBalance, sendToLog, processLoanPayment, settleDebt } from '../game';
-import { getRoom, getSocketPlayerId } from '../rooms';
+import { getRoom, getSocketPlayerId, isGameActive } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { syncTurnTimer } from './auction';
 
 const isValidTileId = (tileID: unknown): tileID is number =>
   typeof tileID === 'number' && Number.isInteger(tileID) && tileID >= 0 && tileID < 40;
 
+const parseTileId = (raw: unknown): number | null => {
+  if (typeof raw === 'number') {
+    return isValidTileId(raw) ? raw : null;
+  }
+  if (typeof raw === 'string' && /^\d+$/.test(raw)) {
+    const parsed = Number(raw);
+    return isValidTileId(parsed) ? parsed : null;
+  }
+  return null;
+};
+
 const isPositiveFinitePrice = (price: unknown): price is number =>
-  typeof price === 'number' && Number.isFinite(price) && price > 0;
+  typeof price === 'number' && Number.isFinite(price) && roundMoney(price) >= 1;
 
 export function registerTradingHandlers(io: AppServer, socket: AppSocket): void {
   // List a property on the open market.
@@ -38,9 +49,9 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    if (!state.boardState.gameStarted || state.boardState.winner) return;
-    const tile = Number(item);
-    if (!isValidTileId(tile)) return;
+    if (!isGameActive(state)) return;
+    const tile = parseTileId(item);
+    if (tile === null) return;
     if (!state.boardState.openMarket[tile]) return;
     const playerId = getSocketPlayerId(socket);
     if (state.boardState.openMarket[tile].seller !== playerId) return;
@@ -56,9 +67,9 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
-    if (!state.boardState.gameStarted || state.boardState.winner) return;
-    const tile = Number(item);
-    if (!isValidTileId(tile)) return;
+    if (!isGameActive(state) || state.boardState.auction) return;
+    const tile = parseTileId(item);
+    if (tile === null) return;
     const playerId = getSocketPlayerId(socket);
     if (!state.boardState.openMarket[tile] || !state.players[playerId]) return;
     const {
@@ -68,6 +79,12 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     if (seller === playerId) return;
     if (state.boardState.currentPlayer.id === playerId && state.turnInfo.pendingLoanPayment) return;
     if (state.turnInfo.pendingDebtResolution?.debtorId === playerId) return;
+    if (!state.boardState.ownedProps[tile] || !isPropertyTradable(state, seller, tile)) {
+      delete state.boardState.openMarket[tile];
+      sendToLog(state, `Лот ${tileName} снят с открытого рынка: компания недоступна для продажи.`);
+      io.to(room.id).emit('update', state);
+      return;
+    }
     if (state.players[playerId].accountBalance < price) {
       sendToLog(state, `${state.players[playerId].name} недостаточно средств для покупки ${tileName}.`);
       io.to(room.id).emit('update', state);
@@ -82,16 +99,11 @@ export function registerTradingHandlers(io: AppServer, socket: AppSocket): void 
     sendToLog(state, `${buyerName} купил ${tileName} у игрока ${sellerName}.`);
     if (state.turnInfo.pendingDebtResolution?.debtorId === seller) {
       settleDebt(state, seller, { silentOnInsufficient: true });
-      if (!state.turnInfo.pendingDebtResolution) {
-        syncTurnTimer(io, room);
-      }
     } else if (state.turnInfo.pendingLoanPayment && state.boardState.currentPlayer.id === seller) {
       processLoanPayment(state, seller, { silentOnInsufficient: true });
-      if (!state.turnInfo.pendingLoanPayment) {
-        syncTurnTimer(io, room);
-      }
     }
     checkBalance(state, true);
+    syncTurnTimer(io, room);
     io.to(room.id).emit('update', state);
   });
 }

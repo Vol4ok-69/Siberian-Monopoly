@@ -515,8 +515,9 @@ export const unmortgageProperty = (state: GameState, playerId: string, tileID: n
   if (!tile || !isPurchasableTile(tile)) return false;
   if (!owned.mortgaged) return false;
   const baseCost = calculateUnmortgageCost(tile.price ?? 0);
+  const mortgageValue = tile.mortgage ?? Math.floor((tile.price ?? 0) / 2);
   const cost = state.boardState.activeGlobalEvent?.type === 'black_friday'
-    ? Math.floor(baseCost * (1 - BLACK_FRIDAY_DISCOUNT))
+    ? Math.max(mortgageValue, Math.floor(baseCost * (1 - BLACK_FRIDAY_DISCOUNT)))
     : baseCost;
   if (player.accountBalance < cost) {
     sendToLog(state, `${player.name} не может позволить себе выкуп ${tile.streetName} за $${cost}.`);

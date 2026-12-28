@@ -61,8 +61,8 @@ export function registerChatHandlers(io: AppServer, socket: AppSocket): void {
     const senderId = getSocketPlayerId(socket);
     if (senderId === recipientId) return;
 
-    const sender = state.players[senderId];
-    const recipient = state.players[recipientId];
+    const sender = Object.prototype.hasOwnProperty.call(state.players, senderId) ? state.players[senderId] : undefined;
+    const recipient = Object.prototype.hasOwnProperty.call(state.players, recipientId) ? state.players[recipientId] : undefined;
     if (!sender || !recipient) return;
 
     const msg: ChatMessage = {

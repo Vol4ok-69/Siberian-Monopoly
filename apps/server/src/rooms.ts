@@ -15,6 +15,10 @@ export interface PlayerSession {
 }
 
 export const DEBT_DISCONNECT_GRACE_MS = 120_000;
+export const EMPTY_ROOM_CLEANUP_MS = 10 * 60_000;
+
+export const isGameActive = (state: GameState): boolean =>
+  Boolean(state.boardState.gameStarted && !state.boardState.winner);
 
 export interface Room {
   id: string;
@@ -27,14 +31,21 @@ export interface Room {
   turnTimer?: ReturnType<typeof setInterval>;
   // Player ID whose turn timer is currently active.
   activeTurnPlayerId?: string;
+  // Remaining turn time saved while a trade pauses the turn timer.
+  pausedTurnRemainingMs?: number;
+  pausedTurnPlayerId?: string;
   // Interval handle for a running property auction's countdown, if any.
   auctionTimer?: ReturnType<typeof setInterval>;
-  // Timeout handles for active counter-offers (30s expiration), keyed by tradeId.
+  // Timeout handles for active trade offers (30s expiration), keyed by tradeId.
   tradeTimers?: Map<string, ReturnType<typeof setTimeout>>;
   // Interval handle for party acceleration / deflation checks.
   accelerationTimer?: ReturnType<typeof setInterval>;
   // Grace timer for auto-bankrupting a disconnected debtor.
   debtGraceTimer?: ReturnType<typeof setTimeout>;
+  // Grace timer when turnDuration === 0 and active turn / auction participant disconnects.
+  disconnectActionTimer?: ReturnType<typeof setTimeout>;
+  // Cleanup timer scheduled when all players in an active game disconnect.
+  emptyRoomTimer?: ReturnType<typeof setTimeout>;
   // Set of acceleration tiers for which a 60s warning was already emitted.
   warnedAccelerationTiers?: Set<number>;
   // Server-only session tokens mapped by token (NEVER stored inside GameState).
@@ -48,7 +59,6 @@ const rooms = new Map<string, Room>();
 
 const freshColors = (): string[] => [
   'black',
-  'white',
   'orange',
   'red',
   'blue',

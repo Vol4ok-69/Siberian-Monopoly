@@ -30,6 +30,9 @@ export interface TradeActionResult {
   isDebtBuyout?: boolean;
 }
 
+const hasPlayer = (state: GameState, id: string): boolean =>
+  typeof id === 'string' && Object.prototype.hasOwnProperty.call(state.players, id);
+
 const validateTradeTerms = (
   state: GameState,
   initiatorId: string,
@@ -40,6 +43,9 @@ const validateTradeTerms = (
   requestedProps: number[],
   isDebtBuyout: boolean,
 ): string | null => {
+  if (!hasPlayer(state, initiatorId) || !hasPlayer(state, targetId)) {
+    return 'Один из участников сделки не найден';
+  }
   const initiator = state.players[initiatorId];
   const target = state.players[targetId];
   if (!initiator || !target) return 'Один из участников сделки не найден';
@@ -56,6 +62,9 @@ const validateTradeTerms = (
   }
   if (!Array.isArray(offeredProps) || !Array.isArray(requestedProps)) {
     return 'Некорректный список компаний в сделке';
+  }
+  if (offeredProps.length > 40 || requestedProps.length > 40) {
+    return 'Слишком много компаний в сделке';
   }
 
   const offerCash = roundMoney(offeredMoney);
@@ -123,6 +132,13 @@ export const createTradeOffer = (
     }
     if (state.boardState.auction) {
       return { success: false, error: 'Нельзя начинать сделку во время аукциона' };
+    }
+    if (
+      state.turnInfo.pendingRestAction
+      || state.turnInfo.pendingBookmakerBet
+      || state.turnInfo.pendingRentPayment
+    ) {
+      return { success: false, error: 'Сначала завершите обязательное действие текущего хода' };
     }
     if (state.boardState.currentPlayer.id !== initiatorId) {
       return { success: false, error: 'Инициировать сделку можно только в свой активный ход' };

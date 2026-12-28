@@ -7,9 +7,9 @@ import {
   settleDebt,
   declareBankruptcy,
 } from '../game';
-import { getRoom, getSocketPlayerId, type Room } from '../rooms';
+import { getRoom, getSocketPlayerId, isGameActive, type Room } from '../rooms';
 import type { AppServer, AppSocket } from './types';
-import { clearRoomTimers, syncTurnTimer } from './auction';
+import { pauseTurnTimer, syncTurnTimer } from './auction';
 
 export const clearTradeTimer = (room: Room, tradeId: string): void => {
   const handle = room.tradeTimers?.get(tradeId);
@@ -64,9 +64,10 @@ export function registerTradeAndDebtHandlers(io: AppServer, socket: AppSocket): 
   socket.on('trade offer', (payload) => {
     const room = getRoom(socket.data.roomId);
     if (!room || !payload || typeof payload !== 'object') return;
+    if (!isGameActive(room.state) || room.state.boardState.auction) return;
     const res = createTradeOffer(room.state, getSocketPlayerId(socket), payload);
     if (!res.success || !res.trade) return;
-    clearRoomTimers(room);
+    pauseTurnTimer(room);
     scheduleTradeTimeout(io, room, res.trade.id);
     io.to(res.trade.responderId).emit('trade requested', res.trade);
     io.to(room.id).emit('update', room.state);
@@ -75,9 +76,10 @@ export function registerTradeAndDebtHandlers(io: AppServer, socket: AppSocket): 
   socket.on('trade counter', (payload) => {
     const room = getRoom(socket.data.roomId);
     if (!room || !payload || typeof payload !== 'object' || typeof payload.tradeId !== 'string') return;
+    if (!isGameActive(room.state) || room.state.boardState.auction) return;
     const res = counterTradeOffer(room.state, getSocketPlayerId(socket), payload);
     if (!res.success || !res.trade) return;
-    clearRoomTimers(room);
+    pauseTurnTimer(room);
     scheduleTradeTimeout(io, room, res.trade.id);
     io.to(res.trade.responderId).emit('trade requested', res.trade);
     io.to(room.id).emit('update', room.state);
@@ -86,12 +88,13 @@ export function registerTradeAndDebtHandlers(io: AppServer, socket: AppSocket): 
   socket.on('trade accept', (tradeId) => {
     const room = getRoom(socket.data.roomId);
     if (!room || typeof tradeId !== 'string') return;
-    clearTradeTimer(room, tradeId);
+    if (!isGameActive(room.state)) return;
     const res = acceptTradeOffer(room.state, getSocketPlayerId(socket), tradeId);
     if (!res.success) {
       io.to(room.id).emit('update', room.state);
       return;
     }
+    clearTradeTimer(room, tradeId);
     if (res.initiatorId && res.targetId) {
       const details = {
         tradeId,
@@ -115,9 +118,10 @@ export function registerTradeAndDebtHandlers(io: AppServer, socket: AppSocket): 
   socket.on('trade decline', (tradeId) => {
     const room = getRoom(socket.data.roomId);
     if (!room || typeof tradeId !== 'string') return;
-    clearTradeTimer(room, tradeId);
+    if (!isGameActive(room.state)) return;
     const res = declineTradeOffer(room.state, getSocketPlayerId(socket), tradeId, false);
     if (!res.success) return;
+    clearTradeTimer(room, tradeId);
     if (res.initiatorId && res.targetId) {
       const details = {
         tradeId,
@@ -137,7 +141,7 @@ export function registerTradeAndDebtHandlers(io: AppServer, socket: AppSocket): 
 
   socket.on('pay debt', () => {
     const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    if (!room || !isGameActive(room.state)) return;
     const res = settleDebt(room.state, getSocketPlayerId(socket));
     if (!res.success) return;
     syncTurnTimer(io, room);
@@ -146,7 +150,7 @@ export function registerTradeAndDebtHandlers(io: AppServer, socket: AppSocket): 
 
   socket.on('declare bankruptcy', () => {
     const room = getRoom(socket.data.roomId);
-    if (!room) return;
+    if (!room || !isGameActive(room.state)) return;
     const res = declareBankruptcy(room.state, getSocketPlayerId(socket));
     if (!res.success) return;
     syncTurnTimer(io, room);

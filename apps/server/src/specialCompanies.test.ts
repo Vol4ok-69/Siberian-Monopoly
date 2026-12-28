@@ -1303,6 +1303,7 @@ describe('Stage 3: Socket.IO Integration Tests with 3 Clients', () => {
     const id3 = client3.id!;
 
     room.state.boardState.gameStarted = true;
+    room.state.boardState.players = [id1, id2, id3];
     room.state.boardState.currentPlayer.id = id1;
     room.state.players[id1].currentTile = 6;
     room.state.turnInfo.canBuyProp = true;
@@ -1389,6 +1390,7 @@ describe('Stage 3: Socket.IO Integration Tests with 3 Clients', () => {
     const id3 = client3.id!;
 
     room.state.boardState.gameStarted = true;
+    room.state.boardState.players = [id1, id2, id3];
     room.state.boardState.currentPlayer.id = id1;
     room.state.players[id1].currentTile = 8;
     room.state.turnInfo.canBuyProp = true;
@@ -1426,6 +1428,7 @@ describe('Stage 3: Socket.IO Integration Tests with 3 Clients', () => {
     const id3 = client3.id!;
 
     room.state.boardState.gameStarted = true;
+    room.state.boardState.players = [id1, client2.id!, id3];
     room.state.boardState.currentPlayer.id = id1;
     room.state.players[id1].currentTile = 9;
     room.state.turnInfo.canBuyProp = true;
@@ -1579,6 +1582,7 @@ describe('Stage 3: Socket.IO Integration Tests with 3 Clients', () => {
     const id3 = client3.id!;
 
     room.state.boardState.gameStarted = true;
+    room.state.boardState.players = [id1, id2, id3];
     room.state.boardState.currentPlayer.id = id1;
     room.state.players[id1].currentTile = 12;
     room.state.turnInfo.canBuyProp = true;
@@ -1640,7 +1644,10 @@ describe('Stage 3: Socket.IO Integration Tests with 3 Clients', () => {
       const id2 = client2.id!;
 
       room.state.boardState.gameStarted = true;
+      room.state.boardState.players = [id1, id2, client3.id!];
       room.state.boardState.currentPlayer.id = id1;
+      room.state.turnInfo.pendingDebtResolution = undefined;
+      room.state.turnInfo.pendingLoanPayment = false;
       room.state.players[id1].currentTile = 1; // Bookmaker Fonbet
       room.state.turnInfo.pendingBookmakerBet = true;
       room.state.boardState.turnDuration = 30;

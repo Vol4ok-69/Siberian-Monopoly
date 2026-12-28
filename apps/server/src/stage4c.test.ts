@@ -288,10 +288,10 @@ describe('Stage 4C: 11 Global Events, Rounds & Acceleration', () => {
     expect(buyProperty(state, 'p1').success).toBe(true);
     expect(state.players.p1.accountBalance).toBe(beforeBuy - 70);
 
-    state.boardState.ownedProps[6].mortgaged = true; // unmortgage 60 -> 42
+    state.boardState.ownedProps[6].mortgaged = true; // unmortgage 60 -> 42 clamped to mortgage value 50 (no arbitrage)
     const beforeUnm = state.players.p1.accountBalance;
     expect(unmortgageProperty(state, 'p1', 6)).toBe(true);
-    expect(state.players.p1.accountBalance).toBe(beforeUnm - 42);
+    expect(state.players.p1.accountBalance).toBe(beforeUnm - 50);
 
     // Logistics crisis: car rent * 0.5
     state.boardState.ownedProps[5] = { id: 'p2', color: 'railroad', houses: 0, mortgaged: false };

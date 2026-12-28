@@ -9,7 +9,7 @@ import {
   buyProperty,
   resolveBookmakerBet,
 } from '../game';
-import { getRoom, getSocketPlayerId, type Room } from '../rooms';
+import { getRoom, getSocketPlayerId, isGameActive, type Room } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { startTurnTimer, syncTurnTimer, startAccelerationTimer } from './auction';
 import { JAIL_TILE_INDEX, type TurnTimerSetting } from '@monopoly/shared';
@@ -85,12 +85,13 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
   socket.on('set turn timer', (duration: TurnTimerSetting) => {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
+    if (room.state.boardState.winner) return;
     if (room.hostId !== getSocketPlayerId(socket)) return;
     if (![0, 30, 60, 90, 120].includes(duration)) return;
     room.turnDuration = duration;
     room.state.boardState.turnDuration = duration;
     if (room.state.boardState.gameStarted && !room.state.boardState.auction) {
-      startTurnTimer(io, room);
+      syncTurnTimer(io, room);
     }
     io.to(room.id).emit('update', room.state);
   });
@@ -101,6 +102,8 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (!room) return;
     if (room.hostId !== getSocketPlayerId(socket)) return;
     const { state } = room;
+    if (state.boardState.gameStarted || state.boardState.winner) return;
+    if (Object.keys(state.players).length < 2) return;
 
     if (payload && typeof payload === 'object' && typeof payload.turnDuration === 'number') {
       const dur = payload.turnDuration;
@@ -132,6 +135,13 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     state.boardState.accelerationTier = 0;
     state.boardState.currentRentTax = 0;
     state.boardState.roundCount = 0;
+    // Fisher-Yates shuffle for fair random turn order (spec section 8.9).
+    const order = [...Object.keys(state.players)];
+    for (let i = order.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    state.boardState.players = order;
     sendToLog(state, 'Игра началась! Удачи игрокам!');
     nextTurn(state);
     startTurnTimer(io, room);
@@ -153,6 +163,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
     const { state } = room;
+    if (!isGameActive(state)) return;
     const playerId = getSocketPlayerId(socket);
     const player = state.players[playerId];
     if (!player) return;

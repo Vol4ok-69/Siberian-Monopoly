@@ -1,6 +1,7 @@
 import type { GameState } from '@monopoly/shared';
 import { sendToLog } from './text';
 import { processLoanPayment } from './credit';
+import { clearPlayerTrades } from './debt';
 import { onRoundCompleted } from './globalEvents';
 
 // Remove any player whose balance dropped below 0, releasing their properties
@@ -30,7 +31,7 @@ export const checkBalance = (state: GameState, advanceTurn?: boolean): void => {
         if (hasMoved) state.boardState.currentPlayer.hasMoved = false;
       }
       state.boardState.players = Object.keys(state.players);
-      if (advanceTurn) nextTurn(state);
+      clearPlayerTrades(state, e);
       for (let i = 0; i < 40; i++) {
         if (state.boardState.ownedProps[i] && state.boardState.ownedProps[i].id === e) {
           delete state.boardState.ownedProps[i];
@@ -39,6 +40,7 @@ export const checkBalance = (state: GameState, advanceTurn?: boolean): void => {
           delete state.boardState.openMarket[i];
         }
       }
+      if (advanceTurn) nextTurn(state);
     }
   });
   checkWinner(state);
