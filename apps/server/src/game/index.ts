@@ -23,11 +23,17 @@ export {
   unmortgageProperty,
 } from './property';
 export {
+  getNextAuctionTurn,
   startAuction,
   placeAuctionBid,
   passAuctionBid,
   finalizeAuction,
 } from './auction';
+export {
+  ensureGameStats,
+  recordRentEarned,
+  recordJailVisit,
+} from './stats';
 export {
   checkOwned, applyCard, resolveTile, payPendingRent, handleJailRoll,
 } from './tiles';

@@ -11,6 +11,7 @@ import { sendToLog } from './text';
 import { checkWinner, nextTurn } from './turn';
 import { resolveTile } from './tiles';
 import { addSkipTurnEffect, applyGamedevWipe } from './rareTraits';
+import { recordJailVisit, recordRentEarned } from './stats';
 
 export interface CreateDebtInput {
   debtorId: string;
@@ -134,6 +135,7 @@ export const settleDebt = (
         const taxRate = state.boardState.currentRentTax ?? 0;
         const netPayout = taxRate > 0 ? roundMoney(debt.amount * (1 - taxRate)) : debt.amount;
         creditor.accountBalance = roundMoney(creditor.accountBalance + netPayout);
+        recordRentEarned(state, debt.creditorId, debt.tileIndex, netPayout);
         if (taxRate > 0) {
           const burned = roundMoney(debt.amount - netPayout);
           sendToLog(
@@ -189,6 +191,7 @@ export const settleDebt = (
     debtor.isJail = true;
     debtor.jailRounds = 0;
     debtor.currentTile = JAIL_TILE_INDEX;
+    recordJailVisit(state, playerId);
     addSkipTurnEffect(state, playerId, 1, 'Пищевое отравление');
   } else if (afterEffect === 'gamedev_wipe') {
     applyGamedevWipe(state, playerId);
@@ -207,6 +210,7 @@ export const settleDebt = (
 export const declareBankruptcy = (
   state: GameState,
   playerId: string,
+  options?: { forceByHost?: boolean; skipNextTurn?: boolean },
 ): DebtActionResult => {
   if (!state.boardState.gameStarted || state.boardState.winner) {
     return { success: false, error: 'Игра не активна' };
@@ -218,17 +222,33 @@ export const declareBankruptcy = (
 
   const debt = state.turnInfo.pendingDebtResolution;
   const isDebtor = Boolean(debt && debt.debtorId === playerId);
-  if (debt && !isDebtor) {
-    return { success: false, error: 'Сейчас другой игрок урегулирует долг' };
-  }
-  const isOwnTurn = state.boardState.currentPlayer.id === playerId;
-  if (!isDebtor && !isOwnTurn) {
-    return { success: false, error: 'Объявить банкротство можно при активном долге или в свой ход' };
+  if (!options?.forceByHost) {
+    if (debt && !isDebtor) {
+      return { success: false, error: 'Сейчас другой игрок урегулирует долг' };
+    }
+    const isOwnTurn = state.boardState.currentPlayer.id === playerId;
+    if (!isDebtor && !isOwnTurn) {
+      return { success: false, error: 'Объявить банкротство можно при активном долге или в свой ход' };
+    }
   }
 
   const wasCurrentPlayer = state.boardState.currentPlayer.id === playerId;
   const oldPlayersOrder = [...state.boardState.players];
   const oldIndex = oldPlayersOrder.indexOf(playerId);
+
+  // If the kicked player was the creditor of an active debt, redirect debt to bank.
+  if (options?.forceByHost && debt && !isDebtor && debt.creditorId === playerId) {
+    debt.creditorType = 'bank';
+    debt.creditorId = undefined;
+  }
+
+  let clearedOwnerRent = false;
+  if (state.turnInfo.pendingRentPayment?.payerId === playerId) {
+    delete state.turnInfo.pendingRentPayment;
+  } else if (state.turnInfo.pendingRentPayment?.ownerId === playerId) {
+    delete state.turnInfo.pendingRentPayment;
+    clearedOwnerRent = true;
+  }
 
   // Transfer remaining cash to player creditor (if applicable).
   if (
@@ -247,7 +267,7 @@ export const declareBankruptcy = (
       state,
       `${debtor.name} объявил банкротство. Остаток $${transfer} передан игроку ${state.players[debt.creditorId].name}.`,
     );
-  } else {
+  } else if (!options?.forceByHost) {
     sendToLog(
       state,
       `${debtor.name} объявил банкротство и выбывает из игры!`,
@@ -270,6 +290,7 @@ export const declareBankruptcy = (
     delete state.turnInfo.bookmakerDiceRoll;
     delete state.turnInfo.bookmakerTargetSum;
     state.turnInfo.pendingLoanPayment = false;
+    delete state.turnInfo.pendingRentPayment;
   }
 
   // Move player to finishedPlayers and release properties/listings.
@@ -291,7 +312,7 @@ export const declareBankruptcy = (
 
   checkWinner(state);
 
-  if (!state.boardState.winner && state.boardState.players.length > 0) {
+  if (!state.boardState.winner && state.boardState.players.length > 0 && !options?.skipNextTurn) {
     if (wasCurrentPlayer) {
       // Point currentPlayer to the slot right before where the bankrupt player stood
       // so `nextTurn` lands cleanly on the player who followed them.
@@ -304,7 +325,7 @@ export const declareBankruptcy = (
       }
       state.boardState.currentPlayer.hasMoved = false;
       nextTurn(state);
-    } else if (isDebtor && debt?.resumeNextTurn) {
+    } else if ((isDebtor && debt?.resumeNextTurn) || (clearedOwnerRent && !state.turnInfo.pendingDebtResolution)) {
       nextTurn(state);
     }
   }

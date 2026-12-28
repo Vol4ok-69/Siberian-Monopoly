@@ -1,10 +1,15 @@
 import { randomUUID } from 'node:crypto';
+import { PLAYER_COLORS } from '@monopoly/shared';
 import {
   sanitizeName,
   sendToLog,
   clearPlayerTrades,
   declareBankruptcy,
+  getNextAuctionTurn,
   passAuctionBid,
+  payPendingRent,
+  resolveBookmakerTimeout,
+  resolveRestTimeout,
   nextTurn,
 } from '../game';
 import {
@@ -15,9 +20,16 @@ import {
   deleteRoom,
   normalizeRoomId,
   getSocketPlayerId,
+  isGameActive,
 } from '../rooms';
 import type { AppServer, AppSocket } from './types';
-import { clearAllGameTimers, endAuction, getPartyTurnDuration, syncTurnTimer } from './auction';
+import {
+  beginAuction,
+  clearAllGameTimers,
+  endAuction,
+  getPartyTurnDuration,
+  syncTurnTimer,
+} from './auction';
 
 export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
   // A player joins a room. This is the only handler that runs before the socket
@@ -81,6 +93,157 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     sendToLog(state, `${newName} присоединился к игре (цвет: ${color}).`);
     state.boardState.players = Object.keys(state.players);
     io.to(roomId).emit('update', state);
+  });
+
+  // Select a free token color while in the lobby.
+  socket.on('select color', (color) => {
+    const room = getRoom(socket.data.roomId);
+    if (!room) return;
+    const { state } = room;
+    if (state.boardState.gameStarted) return;
+    if (typeof color !== 'string') return;
+    if (!(PLAYER_COLORS as readonly string[]).includes(color)) return;
+    const playerId = getSocketPlayerId(socket);
+    const player = state.players[playerId];
+    if (!player) return;
+    if (player.color === color) return;
+    const colorTaken = Object.entries(state.players).some(
+      ([id, p]) => id !== playerId && p.color === color,
+    );
+    if (colorTaken) return;
+
+    const oldColor = player.color;
+    room.colors = room.colors.filter((c) => c !== color);
+    if ((PLAYER_COLORS as readonly string[]).includes(oldColor) && !room.colors.includes(oldColor)) {
+      room.colors.push(oldColor);
+    }
+    player.color = color;
+    if (room.sessions) {
+      for (const session of room.sessions.values()) {
+        if (session.playerId === playerId) {
+          session.color = color;
+        }
+      }
+    }
+    io.to(room.id).emit('update', state);
+  });
+
+  // Host-only: force skip the turn/decision of a disconnected player.
+  socket.on('host force skip', (targetPlayerId) => {
+    const room = getRoom(socket.data.roomId);
+    if (!room) return;
+    const { state } = room;
+    if (!isGameActive(state)) return;
+    if (room.hostId !== getSocketPlayerId(socket)) return;
+    if (typeof targetPlayerId !== 'string' || !Object.prototype.hasOwnProperty.call(state.players, targetPlayerId)) {
+      return;
+    }
+    if (state.players[targetPlayerId].connected !== false) return;
+
+    const targetName = state.players[targetPlayerId].name;
+    if (state.boardState.auction?.currentTurn === targetPlayerId) {
+      if (room.disconnectActionTimer) {
+        clearTimeout(room.disconnectActionTimer);
+        room.disconnectActionTimer = undefined;
+      }
+      const res = passAuctionBid(state, targetPlayerId, getPartyTurnDuration(state, room));
+      sendToLog(state, `Хост пропустил ход отключённого игрока ${targetName}.`);
+      if (res.shouldEndAuction) {
+        endAuction(io, room);
+        return;
+      }
+      io.to(room.id).emit('update', state);
+      return;
+    }
+
+    if (state.boardState.currentPlayer.id === targetPlayerId) {
+      if (room.disconnectActionTimer) {
+        clearTimeout(room.disconnectActionTimer);
+        room.disconnectActionTimer = undefined;
+      }
+      if (state.turnInfo.pendingBookmakerBet) {
+        resolveBookmakerTimeout(state, targetPlayerId);
+      } else if (state.turnInfo.pendingRentPayment) {
+        payPendingRent(state, targetPlayerId);
+      } else if (state.turnInfo.pendingRestAction) {
+        resolveRestTimeout(state, targetPlayerId);
+      } else if (state.turnInfo.canBuyProp) {
+        sendToLog(state, `Хост пропустил ход отключённого игрока ${targetName}.`);
+        beginAuction(io, room, state.players[targetPlayerId].currentTile, targetPlayerId);
+        return;
+      } else if (!state.turnInfo.pendingDebtResolution) {
+        nextTurn(state);
+      }
+      sendToLog(state, `Хост пропустил ход отключённого игрока ${targetName}.`);
+      syncTurnTimer(io, room);
+      io.to(room.id).emit('update', state);
+    }
+  });
+
+  // Host-only: kick a disconnected player from an active game (bankruptcy).
+  socket.on('host kick player', (targetPlayerId) => {
+    const room = getRoom(socket.data.roomId);
+    if (!room) return;
+    const { state } = room;
+    if (!isGameActive(state)) return;
+    if (room.hostId !== getSocketPlayerId(socket)) return;
+    if (typeof targetPlayerId !== 'string' || !Object.prototype.hasOwnProperty.call(state.players, targetPlayerId)) {
+      return;
+    }
+    if (state.players[targetPlayerId].connected !== false) return;
+
+    const targetName = state.players[targetPlayerId].name;
+    const wasAuctionTurn = state.boardState.auction?.currentTurn === targetPlayerId;
+    let shouldFinishAuction = false;
+    if (state.boardState.auction) {
+      const { auction } = state.boardState;
+      const nextTurnAfterKick = wasAuctionTurn
+        ? getNextAuctionTurn(
+          state.boardState.players,
+          targetPlayerId,
+          auction.active.filter((id) => id !== targetPlayerId),
+        )
+        : auction.currentTurn;
+      auction.active = auction.active.filter((id) => id !== targetPlayerId);
+      auction.passed = auction.passed.filter((id) => id !== targetPlayerId);
+      if (auction.highestBidder === targetPlayerId) {
+        auction.highestBidder = null;
+        auction.highestBidderName = null;
+        auction.highestBid = 0;
+      }
+      if (
+        auction.active.length === 0
+        || (auction.highestBidder && auction.active.length === 1 && auction.active[0] === auction.highestBidder)
+      ) {
+        shouldFinishAuction = true;
+      } else {
+        auction.currentTurn = nextTurnAfterKick;
+      }
+    }
+
+    if (room.debtGraceTimer && state.turnInfo.pendingDebtResolution?.debtorId === targetPlayerId) {
+      clearTimeout(room.debtGraceTimer);
+      room.debtGraceTimer = undefined;
+    }
+    if (
+      room.disconnectActionTimer
+      && (state.boardState.currentPlayer.id === targetPlayerId || wasAuctionTurn)
+    ) {
+      clearTimeout(room.disconnectActionTimer);
+      room.disconnectActionTimer = undefined;
+    }
+
+    declareBankruptcy(state, targetPlayerId, { forceByHost: true, skipNextTurn: shouldFinishAuction });
+    if (state.boardState.winner) {
+      state.boardState.auction = null;
+    }
+    sendToLog(state, `Хост исключил отключённого игрока ${targetName} из партии.`);
+    if (!state.boardState.winner && shouldFinishAuction && state.boardState.auction) {
+      endAuction(io, room);
+      return;
+    }
+    syncTurnTimer(io, room);
+    io.to(room.id).emit('update', state);
   });
 
   // Reconnect a player using their server-issued sessionToken.
@@ -247,6 +410,13 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     if (state.boardState.finishedPlayers[playerId]) {
       room.colors.push(state.boardState.finishedPlayers[playerId].color);
       delete state.boardState.finishedPlayers[playerId];
+    }
+    if (room.sessions) {
+      for (const [token, session] of room.sessions.entries()) {
+        if (session.playerId === playerId) {
+          room.sessions.delete(token);
+        }
+      }
     }
     state.boardState.players = Object.keys(state.players);
     clearPlayerTrades(state, playerId);

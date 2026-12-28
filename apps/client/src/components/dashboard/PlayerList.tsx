@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import stateContext from '../../internal';
 import { formatMoney } from './format';
 
@@ -7,8 +7,38 @@ import { formatMoney } from './format';
 // `activePlayerId` is held by Dashboard so the turn marker only moves once every
 // token has finished walking, rather than the instant the server flips turns.
 export default function PlayerList({ activePlayerId }: { activePlayerId: string }) {
-  const { state } = useContext(stateContext);
+  const { state, playerId, socketFunctions } = useContext(stateContext);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [confirmKickId, setConfirmKickId] = useState<string | null>(null);
+  const confirmTimerRef = useRef<number | undefined>(undefined);
+
+  const isHost = typeof playerId === 'string' && state.boardState.hostId === playerId;
+  const isGameActive = state.loaded && state.boardState.gameStarted && !state.boardState.winner;
+
+  useEffect(() => () => {
+    if (confirmTimerRef.current !== undefined) {
+      window.clearTimeout(confirmTimerRef.current);
+    }
+  }, []);
+
+  const handleKickClick = (targetId: string) => {
+    if (confirmKickId === targetId) {
+      if (confirmTimerRef.current !== undefined) {
+        window.clearTimeout(confirmTimerRef.current);
+        confirmTimerRef.current = undefined;
+      }
+      setConfirmKickId(null);
+      socketFunctions.hostKickPlayer(targetId);
+      return;
+    }
+    setConfirmKickId(targetId);
+    if (confirmTimerRef.current !== undefined) {
+      window.clearTimeout(confirmTimerRef.current);
+    }
+    confirmTimerRef.current = window.setTimeout(() => {
+      setConfirmKickId((prev) => (prev === targetId ? null : prev));
+    }, 4000);
+  };
 
   const turnEndsAt = state.boardState.turnEndsAt;
   const showCountdown = state.loaded
@@ -88,6 +118,34 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
                         {secsLeft !== null ? `Ход · ${secsLeft} с` : 'Ход'}
                       </span>
                     )
+                    : null}
+                  {isHost && isGameActive && isDisconnected && player !== playerId
+                    ? (() => {
+                      const canSkip = state.boardState.currentPlayer.id === player
+                        || state.boardState.auction?.currentTurn === player;
+                      const isConfirming = confirmKickId === player;
+                      return (
+                        <span className="player-card__host-actions">
+                          <button
+                            type="button"
+                            className="player-card__host-btn"
+                            title="Пропустить ход отключённого игрока"
+                            disabled={!canSkip}
+                            onClick={() => socketFunctions.hostForceSkip(player)}
+                          >
+                            ⏭
+                          </button>
+                          <button
+                            type="button"
+                            className={`player-card__host-btn player-card__host-btn--danger${isConfirming ? ' player-card__host-btn--confirm' : ''}`}
+                            title={isConfirming ? 'Нажмите ещё раз для подтверждения' : 'Исключить отключённого игрока (банкротство)'}
+                            onClick={() => handleKickClick(player)}
+                          >
+                            {isConfirming ? 'Точно?' : '✖'}
+                          </button>
+                        </span>
+                      );
+                    })()
                     : null}
                 </li>
               );

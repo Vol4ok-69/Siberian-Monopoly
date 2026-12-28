@@ -1,6 +1,10 @@
 import tileState, { colorGroups } from './tileState';
 import type { GameState, LoanTerm } from './types';
 
+// ---- Player Colors ----
+export const PLAYER_COLORS = ['black', 'orange', 'red', 'blue', 'green', 'yellow'] as const;
+export type PlayerColor = (typeof PLAYER_COLORS)[number];
+
 // ---- Unmortgage (60% of nominal price: 50% mortgage + 10% bank commission) ----
 export const calculateUnmortgageCost = (price: number): number =>
   Math.ceil((price * 60) / 100);

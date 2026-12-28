@@ -1,6 +1,7 @@
 import express from 'express';
 import { createServer as createHttpServer, type Server as HttpServer } from 'http';
 import path from 'path';
+import { networkInterfaces } from 'node:os';
 import { fileURLToPath } from 'url';
 import { Server } from 'socket.io';
 import rateLimit from 'express-rate-limit';
@@ -33,6 +34,20 @@ export function createServer(): { server: HttpServer; io: AppServer } {
   });
 
   app.get('/healthz', (_req, res) => res.status(200).send('ok'));
+
+  app.get('/api/network-info', (_req, res) => {
+    const nets = networkInterfaces();
+    const addresses: string[] = [];
+    for (const entries of Object.values(nets)) {
+      if (!entries) continue;
+      for (const net of entries) {
+        if (net.family === 'IPv4' && !net.internal && net.address) {
+          addresses.push(net.address);
+        }
+      }
+    }
+    res.status(200).json({ addresses });
+  });
 
   if (env.NODE_ENV === 'production') {
     const clientDist = env.CLIENT_DIST

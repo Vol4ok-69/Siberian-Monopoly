@@ -231,3 +231,188 @@
   font-size: 1.3vmin;
   vertical-align: middle;
 }
+
+/* --- Host controls for disconnected players --- */
+.player-card__host-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35vmin;
+  flex-shrink: 0;
+}
+
+.player-card__host-btn {
+  padding: 0.25vmin 0.55vmin;
+  border-radius: 4px;
+  border: 1px solid #c9c1ad;
+  background: #ffffff;
+  color: #1c2b2b;
+  font-size: 1.15vmin;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.player-card__host-btn:hover:not(:disabled) {
+  background: #f2ede0;
+}
+
+.player-card__host-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.player-card__host-btn--danger {
+  border-color: #e5b3b3;
+  background: #fff5f5;
+  color: #b71c1c;
+}
+
+.player-card__host-btn--danger:hover:not(:disabled) {
+  background: #ffebee;
+}
+
+.player-card__host-btn--confirm {
+  background: #b71c1c;
+  border-color: #b71c1c;
+  color: #ffffff;
+}
+
+.player-card__host-btn--confirm:hover:not(:disabled) {
+  background: #8e1515;
+}
+
+/* --- Lobby controls (room code, LAN link, color picker, timer) --- */
+.lobby-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid #d5ddd4;
+  text-align: center;
+  font-size: 12px;
+  color: #1c2b2b;
+}
+
+.lobby-room-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.lobby-room-code {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #f2ede0;
+  border: 1px solid #d0c9b6;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: #1c2b2b;
+}
+
+.lobby-copy-btn {
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid #2f4f4f;
+  background: #ffffff;
+  color: #2f4f4f;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.lobby-copy-btn:hover {
+  background: #eef2f2;
+}
+
+.lobby-colors {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.lobby-colors__label {
+  font-size: 11px;
+  color: #4f625f;
+  font-weight: 600;
+}
+
+.lobby-colors__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.lobby-color-dot {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease;
+}
+
+.lobby-color-dot:hover:not(:disabled) {
+  transform: scale(1.1);
+}
+
+.lobby-color-dot--selected {
+  border-color: #2f4f4f;
+  box-shadow: 0 0 0 2px #faf7ef, 0 0 0 4px #2f4f4f;
+  transform: scale(1.08);
+}
+
+.lobby-color-dot--taken {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.lobby-timer-label {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #244038;
+}
+
+.lobby-timer-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+
+.lobby-timer-btn {
+  padding: 3px 7px;
+  border-radius: 4px;
+  border: 1px solid #c9c1ad;
+  background: #ffffff;
+  color: #1c2b2b;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lobby-timer-btn--active {
+  border: 2px solid #2f4f4f;
+  background: #e6efef;
+  color: #1c2b2b;
+}
+
+.lobby-wait-note {
+  margin: 2px 0 0;
+  font-size: 11px;
+  color: #5c6f6c;
+}

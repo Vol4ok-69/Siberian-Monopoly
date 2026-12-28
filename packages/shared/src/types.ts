@@ -290,7 +290,15 @@ export interface Auction {
   timer: number;
 }
 
+export interface GameStats {
+  rentEarnedByPlayer: Record<string, { name: string; color: string; amount: number }>;
+  jailCountByPlayer: Record<string, { name: string; color: string; count: number }>;
+  tileRentEarned: Record<number, number>;
+  gameEndTime?: number;
+}
+
 export interface BoardState {
+  roomId?: string;
   gameStarted: boolean;
   players: string[];
   finishedPlayers: Record<string, FinishedPlayer>;
@@ -318,6 +326,8 @@ export interface BoardState {
   // Stage 5: Separated public chat (whispers are NEVER stored here) and current lobby host.
   chatMessages?: ChatMessage[];
   hostId?: string;
+  // Stage A: End-of-game party telemetry stats.
+  stats?: GameStats;
 }
 
 export type TurnTimerSetting = 0 | 30 | 60 | 90 | 120;

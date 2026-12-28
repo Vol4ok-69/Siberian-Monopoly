@@ -7,7 +7,10 @@ interface JoinFormProps {
 
 export default function JoinForm({ onJoin }: JoinFormProps) {
   const [name, setName] = useState('');
-  const [roomId, setRoomId] = useState('');
+  const [roomId, setRoomId] = useState(() => {
+    const raw = new URLSearchParams(window.location.search).get('room') ?? '';
+    return raw.replace(/[^a-zA-Z0-9-]/g, '').trim().slice(0, 20).toUpperCase();
+  });
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

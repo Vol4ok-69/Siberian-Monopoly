@@ -8,11 +8,17 @@ import {
   handleJailRoll,
   buyProperty,
   resolveBookmakerBet,
+  recordJailVisit,
 } from '../game';
 import { getRoom, getSocketPlayerId, isGameActive, type Room } from '../rooms';
 import type { AppServer, AppSocket } from './types';
-import { startTurnTimer, syncTurnTimer, startAccelerationTimer } from './auction';
-import { JAIL_TILE_INDEX, type TurnTimerSetting } from '@monopoly/shared';
+import {
+  clearAllGameTimers,
+  startTurnTimer,
+  syncTurnTimer,
+  startAccelerationTimer,
+} from './auction';
+import { JAIL_TILE_INDEX, PLAYER_COLORS, type TurnTimerSetting } from '@monopoly/shared';
 
 // Execute a server-authoritative dice roll for `playerId` (used both by socket 'roll dice'
 // and by automatic roll on turn timer expiration).
@@ -53,6 +59,7 @@ export function executePlayerRoll(
       player.currentTile = JAIL_TILE_INDEX;
       player.isJail = true;
       player.jailRounds = 0;
+      recordJailVisit(state, playerId);
       state.turnInfo.pendingDoubleRoll = false;
       delete state.turnInfo.consecutiveDoubles;
       sendToLog(state, `${player.name} выбросил 3-й дубль подряд (${dice.dice1}+${dice.dice2}) и отправляется в тюрьму!`);
@@ -146,6 +153,78 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     nextTurn(state);
     startTurnTimer(io, room);
     startAccelerationTimer(io, room);
+    io.to(room.id).emit('update', state);
+  });
+
+  // Restart a finished game back to the lobby (host-only rematch).
+  socket.on('restart game', () => {
+    const room = getRoom(socket.data.roomId);
+    if (!room) return;
+    if (room.hostId !== getSocketPlayerId(socket)) return;
+    const { state } = room;
+    if (!state.boardState.winner) return;
+
+    clearAllGameTimers(room);
+    room.warnedAccelerationTiers?.clear();
+
+    // Reset living players.
+    for (const player of Object.values(state.players)) {
+      player.accountBalance = 1500;
+      player.currentTile = 0;
+      player.isJail = false;
+      player.jailRounds = 0;
+      player.getOutOfJailCards = 0;
+      player.activeLoan = null;
+      player.temporaryEffects = [];
+    }
+
+    // Restore eliminated players who still have an active connected session.
+    if (room.sessions) {
+      for (const session of room.sessions.values()) {
+        if (!session.connected) continue;
+        const finished = state.boardState.finishedPlayers[session.playerId];
+        if (!finished || state.players[session.playerId]) continue;
+        state.players[session.playerId] = {
+          name: finished.name,
+          currentTile: 0,
+          color: finished.color,
+          accountBalance: 1500,
+          isJail: false,
+          jailRounds: 0,
+          getOutOfJailCards: 0,
+          activeLoan: null,
+          connected: true,
+          temporaryEffects: [],
+        };
+      }
+    }
+
+    const usedColors = new Set(Object.values(state.players).map((p) => p.color));
+    room.colors = PLAYER_COLORS.filter((c) => !usedColors.has(c));
+
+    state.boardState.roomId = room.id;
+    state.boardState.hostId = room.hostId;
+    state.boardState.gameStarted = false;
+    state.boardState.winner = null;
+    state.boardState.ownedProps = {};
+    state.boardState.openMarket = {};
+    state.boardState.auction = null;
+    state.boardState.restFund = 0;
+    state.boardState.activeGlobalEvent = null;
+    state.boardState.accelerationTier = 0;
+    state.boardState.currentRentTax = 0;
+    state.boardState.roundCount = 0;
+    state.boardState.turnEndsAt = null;
+    state.boardState.gameStartTime = undefined;
+    state.boardState.stats = undefined;
+    state.boardState.diceValue = { dice1: 0, dice2: 0 };
+    state.boardState.currentPlayer = { id: '', hasMoved: false };
+    state.boardState.finishedPlayers = {};
+    state.boardState.players = Object.keys(state.players);
+    state.turnInfo = {};
+    state.activeTrades = {};
+
+    sendToLog(state, 'Хост запустил новую игру (реванш). Ожидание старта в лобби.');
     io.to(room.id).emit('update', state);
   });
 

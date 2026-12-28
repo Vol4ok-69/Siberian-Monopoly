@@ -27,6 +27,10 @@ export interface SocketFunctions {
   putOpenMarket: (saleInfo: SaleInfo) => void;
   makeSale: (item: string) => void;
   startGame: () => void;
+  restartGame: () => void;
+  selectColor: (color: string) => void;
+  hostForceSkip: (targetPlayerId: string) => void;
+  hostKickPlayer: (targetPlayerId: string) => void;
   removeSale: (item: string) => void;
   buildHouse: (tileID: number) => void;
   sellHouse: (tileID: number) => void;

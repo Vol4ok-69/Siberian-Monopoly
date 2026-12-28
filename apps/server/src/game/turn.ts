@@ -3,6 +3,7 @@ import { sendToLog } from './text';
 import { processLoanPayment } from './credit';
 import { clearPlayerTrades } from './debt';
 import { onRoundCompleted } from './globalEvents';
+import { ensureGameStats } from './stats';
 
 // Remove any player whose balance dropped below 0, releasing their properties
 // and market listings. When `advanceTurn` is true, hand the turn on afterwards.
@@ -56,6 +57,7 @@ export const checkWinner = (state: GameState): void => {
   if (remaining.length === 1 && someoneEliminated) {
     const [id] = remaining;
     state.boardState.winner = { name: state.players[id].name, color: state.players[id].color };
+    ensureGameStats(state).gameEndTime = Date.now();
     sendToLog(state, `${state.players[id].name} победил в игре!`);
   }
 };

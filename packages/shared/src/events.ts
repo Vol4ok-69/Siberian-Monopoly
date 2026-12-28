@@ -103,6 +103,10 @@ export type RestActionPayload =
 export interface ClientToServerEvents {
   'new player': (name: string, roomId: string) => void;
   'start game': (payload?: string | { turnDuration?: TurnTimerSetting }) => void;
+  'restart game': () => void;
+  'select color': (color: string) => void;
+  'host force skip': (targetPlayerId: string) => void;
+  'host kick player': (targetPlayerId: string) => void;
   'set turn timer': (duration: TurnTimerSetting) => void;
   'send chat': (message: string) => void;
   'send whisper': (payload: SendWhisperPayload) => void;

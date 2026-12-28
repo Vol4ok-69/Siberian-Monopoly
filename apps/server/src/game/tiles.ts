@@ -28,6 +28,7 @@ import {
   gamedevRent,
   getBookmakerBet,
 } from './property';
+import { recordJailVisit, recordRentEarned } from './stats';
 
 // Decide what happens when a player lands on a property tile: offer to buy an
 // unowned tile, run `payRent` on someone else's tile, or just pass the turn on
@@ -189,6 +190,7 @@ export const applyCard = (
     player.currentTile = JAIL_TILE_INDEX;
     player.isJail = true;
     player.jailRounds = 0;
+    recordJailVisit(state, playerId);
   } else if (typeof card.moveToTile === 'number') {
     if (card.passStartIfWrapped && (card.moveToTile === 0 || card.moveToTile < fromTile)) {
       const bonus = applyStartBonus(state, playerId, false);
@@ -252,6 +254,7 @@ const applyRentWithTax = (
     const taxRate = state.boardState.currentRentTax ?? 0;
     const netPayout = taxRate > 0 ? roundMoney(rentDue * (1 - taxRate)) : rentDue;
     recipient.accountBalance = roundMoney(recipient.accountBalance + netPayout);
+    recordRentEarned(state, ownerId, currentTile, netPayout);
     if (taxRate > 0) {
       const burned = roundMoney(rentDue - netPayout);
       sendToLog(state, `${player.name} оплатил аренду $${rentDue} игроку ${recipient.name} за ${tileName} (получено $${netPayout}, дефляционный налог $${burned} сгорел).`);
@@ -290,6 +293,7 @@ export const payPendingRent = (state: GameState, playerId: string): boolean => {
     player.isJail = true;
     player.jailRounds = 0;
     player.currentTile = JAIL_TILE_INDEX;
+    recordJailVisit(state, playerId);
     addSkipTurnEffect(state, playerId, 1, 'Пищевое отравление');
   } else if (paid && pending.afterEffect === 'gamedev_wipe') {
     applyGamedevWipe(state, playerId);
@@ -359,6 +363,7 @@ export const resolveTile = (
             player.isJail = true;
             player.jailRounds = 0;
             player.currentTile = JAIL_TILE_INDEX;
+            recordJailVisit(state, playerId);
             addSkipTurnEffect(state, playerId, 1, 'Пищевое отравление');
             return;
           }
@@ -555,6 +560,7 @@ export const resolveTile = (
       player.isJail = true;
       player.jailRounds = 0;
       player.currentTile = JAIL_TILE_INDEX;
+      recordJailVisit(state, playerId);
       sendToLog(state, `${playerName} отправлен в тюрьму.`);
       nextTurn(state);
       break;

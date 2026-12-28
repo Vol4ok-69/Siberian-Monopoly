@@ -1,4 +1,4 @@
-import type { GameState } from '@monopoly/shared';
+import { PLAYER_COLORS, type GameState } from '@monopoly/shared';
 
 // One independent game per room. `state` is mutated in place by the game logic
 // and socket handlers; `colors` is that room's pool of player colours (taken
@@ -57,17 +57,11 @@ export const getSocketPlayerId = (socket: { id: string; data: { playerId?: strin
 
 const rooms = new Map<string, Room>();
 
-const freshColors = (): string[] => [
-  'black',
-  'orange',
-  'red',
-  'blue',
-  'green',
-  'yellow',
-];
+const freshColors = (): string[] => [...PLAYER_COLORS];
 
-const freshState = (): GameState => ({
+const freshState = (roomId: string): GameState => ({
   boardState: {
+    roomId,
     gameStarted: false,
     players: [],
     finishedPlayers: {},
@@ -105,7 +99,7 @@ export const normalizeRoomId = (raw: unknown): string => {
 export const getOrCreateRoom = (id: string): Room => {
   let room = rooms.get(id);
   if (!room) {
-    room = { id, state: freshState(), colors: freshColors() };
+    room = { id, state: freshState(id), colors: freshColors() };
     rooms.set(id, room);
   }
   return room;
