@@ -7,6 +7,7 @@ import {
   nextTurn,
   resolveBookmakerTimeout,
   resolveRestTimeout,
+  payPendingRent,
   sendToLog,
   updateAccelerationTier,
   checkAccelerationWarning,
@@ -124,6 +125,12 @@ export const startTurnTimer = (io: AppServer, room: Room): void => {
           : 'Таймер остановлен: невозможно оплатить обязательную ставку в букмекерской конторе.',
       );
       io.to(room.id).emit('update', room.state);
+      return;
+    }
+    if (player && room.state.turnInfo.pendingRentPayment) {
+      payPendingRent(room.state, currentId);
+      io.to(room.id).emit('update', room.state);
+      syncTurnTimer(io, room);
       return;
     }
     if (player && room.state.turnInfo.pendingRestAction) {

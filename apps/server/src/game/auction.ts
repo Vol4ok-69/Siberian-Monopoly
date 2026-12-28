@@ -39,7 +39,7 @@ export const startAuction = (
     if (id === decliningPlayerId) return false;
     if (state.boardState.finishedPlayers[id]) return false;
     const player = state.players[id];
-    return !!player && player.accountBalance > 0;
+    return !!player;
   };
 
   const boardPlayers = state.boardState.players;

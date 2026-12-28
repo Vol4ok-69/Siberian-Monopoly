@@ -263,6 +263,32 @@ const applyRentWithTax = (
   return true;
 };
 
+export const payPendingRent = (state: GameState, playerId: string): boolean => {
+  const pending = state.turnInfo.pendingRentPayment;
+  if (!pending) return false;
+  if (state.boardState.currentPlayer.id !== playerId) return false;
+  if (pending.payerId !== playerId) return false;
+  const player = state.players[playerId];
+  if (!player) return false;
+
+  delete state.turnInfo.pendingRentPayment;
+  applyRentWithTax(state, playerId, pending.ownerId, pending.amount, pending.tileName, pending.tileIndex);
+
+  if (pending.afterEffect === 'restaurant_food_poisoning') {
+    player.isJail = true;
+    player.jailRounds = 0;
+    player.currentTile = 10;
+    addSkipTurnEffect(state, playerId, 1, 'Пищевое отравление');
+  } else if (pending.afterEffect === 'gamedev_wipe' && !state.turnInfo.pendingDebtResolution) {
+    applyGamedevWipe(state, playerId);
+  }
+
+  if (!state.turnInfo.pendingDebtResolution) {
+    nextTurn(state);
+  }
+  return true;
+};
+
 export const resolveTile = (
   state: GameState,
   playerId: string,
@@ -306,7 +332,18 @@ export const resolveTile = (
           }
           if (trait.kind === 'restaurant_food_poisoning') {
             const halfRent = roundMoney(rentDue * 0.5);
-            if (halfRent > 0) applyRentWithTax(state, playerId, currentTileOwner, halfRent, tile.streetName, currentTile);
+            if (halfRent > 0) {
+              state.turnInfo.pendingRentPayment = {
+                payerId: playerId,
+                ownerId: currentTileOwner,
+                amount: halfRent,
+                tileIndex: currentTile,
+                tileName: tile.streetName,
+                afterEffect: 'restaurant_food_poisoning',
+              };
+              sendToLog(state, `${playerName} попал на ${tile.streetName}. К оплате аренда $${halfRent}.`);
+              return true;
+            }
             player.isJail = true;
             player.jailRounds = 0;
             player.currentTile = 10;
@@ -338,12 +375,6 @@ export const resolveTile = (
           }
         }
 
-        if (rentDue > 0) {
-          applyRentWithTax(state, playerId, currentTileOwner, rentDue, tile.streetName, currentTile);
-        } else {
-          sendToLog(state, `${playerName} попал на ${tile.streetName} — аренда не взимается.`);
-        }
-
         if (trait.triggered && trait.kind === 'electronics_fine' && !state.turnInfo.pendingDebtResolution) {
           if (player.accountBalance >= 50) {
             player.accountBalance = roundMoney(player.accountBalance - 50);
@@ -357,8 +388,22 @@ export const resolveTile = (
               tileIndex: currentTile,
               resumeNextTurn: true,
             });
+            return true;
           }
         }
+
+        if (rentDue > 0) {
+          state.turnInfo.pendingRentPayment = {
+            payerId: playerId,
+            ownerId: currentTileOwner,
+            amount: rentDue,
+            tileIndex: currentTile,
+            tileName: tile.streetName,
+          };
+          sendToLog(state, `${playerName} попал на ${tile.streetName}. К оплате аренда $${rentDue}.`);
+          return true;
+        }
+        sendToLog(state, `${playerName} попал на ${tile.streetName} — аренда не взимается.`);
       });
       break;
     case 'bookmaker':
@@ -405,7 +450,15 @@ export const resolveTile = (
           sendToLog(state, `${playerName} попал на ${tile.streetName} — аренда не взимается.`);
           return;
         }
-        applyRentWithTax(state, playerId, currentTileOwner, rentDue, tile.streetName, currentTile);
+        state.turnInfo.pendingRentPayment = {
+          payerId: playerId,
+          ownerId: currentTileOwner,
+          amount: rentDue,
+          tileIndex: currentTile,
+          tileName: tile.streetName,
+        };
+        sendToLog(state, `${playerName} попал на ${tile.streetName}. К оплате аренда $${rentDue}.`);
+        return true;
       });
       break;
     case 'gamedev':
@@ -417,14 +470,22 @@ export const resolveTile = (
           return;
         }
         const rentDue = gamedevRent(state, currentTile, diceResult, playerId);
-        if (rentDue > 0) {
-          applyRentWithTax(state, playerId, currentTileOwner, rentDue, tile.streetName, currentTile);
-        } else {
-          sendToLog(state, `${playerName} попал на ${tile.streetName} — аренда не взимается.`);
-        }
         const trait = (!options?.disableRareTraits && !options?.fromRareTrait && !state.turnInfo.pendingDebtResolution)
           ? rollRareTraitForTile(state, playerId, currentTile, options?.rareTraitRng)
           : { triggered: false as const };
+        if (rentDue > 0) {
+          state.turnInfo.pendingRentPayment = {
+            payerId: playerId,
+            ownerId: currentTileOwner,
+            amount: rentDue,
+            tileIndex: currentTile,
+            tileName: tile.streetName,
+            afterEffect: trait.triggered && trait.kind === 'gamedev_wipe' ? 'gamedev_wipe' : undefined,
+          };
+          sendToLog(state, `${playerName} попал на ${tile.streetName}. К оплате аренда $${rentDue}.`);
+          return true;
+        }
+        sendToLog(state, `${playerName} попал на ${tile.streetName} — аренда не взимается.`);
         if (trait.triggered && trait.kind === 'gamedev_wipe') {
           applyGamedevWipe(state, playerId);
         }

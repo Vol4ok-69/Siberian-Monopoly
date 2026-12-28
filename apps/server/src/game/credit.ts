@@ -27,8 +27,9 @@ export const takeLoan = (
     return { success: false, error: 'Игра не запущена' };
   }
   const isDebtDebtor = state.turnInfo.pendingDebtResolution?.debtorId === playerId;
-  if (state.boardState.currentPlayer.id !== playerId && !isDebtDebtor) {
-    return { success: false, error: 'Кредит можно оформить только в свой ход' };
+  const isAuctionParticipant = Boolean(state.boardState.auction?.active.includes(playerId));
+  if (state.boardState.currentPlayer.id !== playerId && !isDebtDebtor && !isAuctionParticipant) {
+    return { success: false, error: 'Кредит можно оформить только в свой ход, при долге или в аукционе' };
   }
   const player = state.players[playerId];
   if (!player) {

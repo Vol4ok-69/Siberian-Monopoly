@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { chanceCards, type GameState, type Player } from '@monopoly/shared';
-import { applyCard } from './game';
+import { applyCard, payPendingRent } from './game';
 
 const makeState = (): GameState => ({
   boardState: {
@@ -75,6 +75,8 @@ describe('Chance Deck (24 canonical cards, spec v2.6)', () => {
     const r2 = applyCard(s2, 'p1', dnsCard, { disableRareTraits: true });
     expect(r2.delegatedTurn).toBe(true);
     expect(s2.players.p1.currentTile).toBe(6);
+    expect(s2.turnInfo.pendingRentPayment?.amount).toBe(6);
+    expect(payPendingRent(s2, 'p1')).toBe(true);
     expect(s2.players.p1.accountBalance).toBe(1194); // 1000 + 200 - 6
     expect(s2.players.p2.accountBalance).toBe(1006);
     expect(s2.boardState.currentPlayer.id).toBe('p2');
@@ -89,6 +91,8 @@ describe('Chance Deck (24 canonical cards, spec v2.6)', () => {
     const res = applyCard(state, 'p1', yandexCard, { disableRareTraits: true });
     expect(res.delegatedTurn).toBe(true);
     expect(state.players.p1.currentTile).toBe(39);
+    expect(state.turnInfo.pendingRentPayment?.amount).toBe(50);
+    expect(payPendingRent(state, 'p1')).toBe(true);
     expect(state.players.p1.accountBalance).toBe(950);
     expect(state.players.p2.accountBalance).toBe(1050);
     expect(state.boardState.currentPlayer.id).toBe('p2');

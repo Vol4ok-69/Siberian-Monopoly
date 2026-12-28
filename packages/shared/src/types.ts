@@ -237,6 +237,15 @@ export interface ChatMessage {
   recipientName?: string;
 }
 
+export interface PendingRentPayment {
+  payerId: string;
+  ownerId: string;
+  amount: number;
+  tileIndex: number;
+  tileName: string;
+  afterEffect?: 'restaurant_food_poisoning' | 'gamedev_wipe';
+}
+
 export interface TurnInfo {
   canBuyProp?: boolean;
   // A mandatory bet must be placed at a bookmaker before the turn can advance.
@@ -245,6 +254,8 @@ export interface TurnInfo {
   bookmakerDiceRoll?: DiceValue;
   // Fixed target sum chosen on the first attempt for the active pending bookmaker bet.
   bookmakerTargetSum?: number;
+  // Manual rent confirmation waiting for the current player to click "Оплатить аренду".
+  pendingRentPayment?: PendingRentPayment | null;
   // Player landed on Rest cell (#21 / index 20) and must choose 1 of 4 actions.
   pendingRestAction?: boolean;
   // Generated pool of unique tile indices for Portal step 2.

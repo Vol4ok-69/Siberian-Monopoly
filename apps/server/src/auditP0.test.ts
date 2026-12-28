@@ -9,7 +9,7 @@ import {
 } from 'vitest';
 import { io as Client, type Socket as ClientSocket } from 'socket.io-client';
 import type { ChatMessage, GameState, Player } from '@monopoly/shared';
-import { applyCard, handleJailRoll } from './game/tiles';
+import { applyCard, handleJailRoll, payPendingRent } from './game/tiles';
 import { createServer } from './createServer';
 import { registerSocketHandlers } from './socket';
 import { deleteRoom, getRoom, DEBT_DISCONNECT_GRACE_MS } from './rooms';
@@ -103,6 +103,9 @@ describe('Audit P0: handleJailRoll resolves landing tile', () => {
 
     expect(state.players.p1.isJail).toBe(false);
     expect(state.players.p1.currentTile).toBe(14);
+    if (state.turnInfo.pendingRentPayment) {
+      payPendingRent(state, 'p1');
+    }
     expect(state.players.p1.accountBalance).toBeLessThan(1000);
     expect(state.players.p2.accountBalance).toBeGreaterThan(1000);
     expect(state.boardState.currentPlayer.id).toBe('p2');

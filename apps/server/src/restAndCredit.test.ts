@@ -16,6 +16,7 @@ import {
   unmortgageProperty,
   resolveTile,
   resolveRestAction,
+  payPendingRent,
   resolveRestTimeout,
   takeLoan,
   repayLoan,
@@ -237,6 +238,8 @@ describe('Stage 4A: Rest Cell (4 mutually exclusive actions)', () => {
     const sel = resolveRestAction(state, 'p1', { action: 'portal_select', targetTileIndex: 12 });
     expect(sel.success).toBe(true);
     expect(state.players.p1.currentTile).toBe(12);
+    expect(state.turnInfo.pendingRentPayment?.amount).toBe(90);
+    expect(payPendingRent(state, 'p1')).toBe(true);
     expect(state.players.p1.accountBalance).toBe(870);
     expect(state.players.p2.accountBalance).toBe(1090);
     expect(state.turnInfo.pendingRestAction).toBeFalsy();

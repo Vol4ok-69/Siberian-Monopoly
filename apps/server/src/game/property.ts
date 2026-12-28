@@ -189,7 +189,9 @@ export interface BookmakerBetResult {
   success: boolean;
   error?: string;
   diceSum?: number;
+  dice?: DiceValue;
   won?: boolean;
+  cancelled?: boolean;
   betAmount?: number;
   payout?: number;
 }
@@ -294,7 +296,7 @@ export const resolveBookmakerBet = (
       delete state.turnInfo.bookmakerTargetSum;
       checkBalance(state);
       nextTurn(state);
-      return { success: true, won: false, diceSum, betAmount: ctx.betAmount, payout: 0 };
+      return { success: true, won: false, cancelled: true, dice, diceSum, betAmount: ctx.betAmount, payout: 0 };
     }
   }
   const won = diceSum === targetSum;
@@ -318,6 +320,7 @@ export const resolveBookmakerBet = (
         success: false,
         error: 'У владельца конторы недостаточно средств для выплаты выигрыша',
         won: true,
+        dice,
         diceSum,
         betAmount: ctx.betAmount,
         payout,
@@ -348,6 +351,7 @@ export const resolveBookmakerBet = (
         success: false,
         error: 'У игрока недостаточно средств для оплаты обязательной ставки',
         won: false,
+        dice,
         diceSum,
         betAmount: ctx.betAmount,
         payout: 0,
@@ -369,6 +373,7 @@ export const resolveBookmakerBet = (
   return {
     success: true,
     won,
+    dice,
     diceSum,
     betAmount: ctx.betAmount,
     payout: won ? ctx.betAmount * 2 : 0,

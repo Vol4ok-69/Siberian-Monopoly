@@ -29,7 +29,7 @@ export {
   finalizeAuction,
 } from './auction';
 export {
-  checkOwned, applyCard, resolveTile, handleJailRoll,
+  checkOwned, applyCard, resolveTile, payPendingRent, handleJailRoll,
 } from './tiles';
 export {
   resolveRestAction,

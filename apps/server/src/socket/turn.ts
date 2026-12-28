@@ -4,6 +4,7 @@ import {
   rollDice,
   movePlayer,
   resolveTile,
+  payPendingRent,
   handleJailRoll,
   buyProperty,
   resolveBookmakerBet,
@@ -86,6 +87,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (state.boardState.currentPlayer.id !== id) return;
     if (state.boardState.currentPlayer.hasMoved) return;
     if (state.turnInfo.pendingBookmakerBet) return;
+    if (state.turnInfo.pendingRentPayment) return;
     if (state.turnInfo.pendingRestAction) return;
     if (state.turnInfo.pendingLoanPayment) return;
     if (state.turnInfo.pendingDebtResolution) return;
@@ -142,6 +144,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (!player) return;
     if (state.boardState.currentPlayer.id !== playerId) return;
     if (state.turnInfo.pendingBookmakerBet) return;
+    if (state.turnInfo.pendingRentPayment) return;
     if (state.turnInfo.pendingRestAction) return;
     if (state.turnInfo.pendingLoanPayment) return;
     if (state.turnInfo.pendingDebtResolution) return;
@@ -150,6 +153,20 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
       io.to(room.id).emit('update', state);
       return;
     }
+    syncTurnTimer(io, room);
+    io.to(room.id).emit('update', state);
+  });
+
+  // Manual rent confirmation by the current player.
+  socket.on('pay rent', () => {
+    const room = getRoom(socket.data.roomId);
+    if (!room) return;
+    const { state } = room;
+    const id = getSocketPlayerId(socket);
+    if (!state.boardState.gameStarted || state.boardState.winner) return;
+    if (state.boardState.currentPlayer.id !== id) return;
+    if (!state.turnInfo.pendingRentPayment) return;
+    if (!payPendingRent(state, id)) return;
     syncTurnTimer(io, room);
     io.to(room.id).emit('update', state);
   });
@@ -165,6 +182,25 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (!state.turnInfo.pendingBookmakerBet) return;
     if (!payload || typeof payload.targetSum !== 'number') return;
     const result = resolveBookmakerBet(state, id, payload.targetSum);
+    if (result.dice) {
+      const playerName = state.players[id]?.name ?? 'Игрок';
+      const diceSum = result.diceSum ?? (result.dice.dice1 + result.dice.dice2);
+      const summary = result.cancelled
+        ? 'Редкая особенность – ставка отменена'
+        : result.won
+          ? `Выпало ${diceSum} – выигрыш $${result.payout ?? 0}`
+          : `Выпало ${diceSum} – ставка $${result.betAmount ?? 0} проиграна`;
+      io.to(room.id).emit('mini dice result', {
+        kind: 'bookmaker',
+        playerId: id,
+        playerName,
+        dice: [result.dice.dice1, result.dice.dice2],
+        targetLabel: `Прогноз: ${payload.targetSum}`,
+        won: Boolean(result.won),
+        cancelled: Boolean(result.cancelled),
+        summary,
+      });
+    }
     if (!result.success) {
       if (state.turnInfo.pendingDebtResolution) {
         syncTurnTimer(io, room);

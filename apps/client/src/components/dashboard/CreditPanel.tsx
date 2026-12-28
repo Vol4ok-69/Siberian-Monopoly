@@ -39,7 +39,8 @@ export default function CreditPanel() {
 
   const isMyTurn = state.boardState.currentPlayer.id === playerId;
   const isDebtDebtor = state.turnInfo.pendingDebtResolution?.debtorId === playerId;
-  const canTakeLoan = isMyTurn || isDebtDebtor;
+  const isAuctionParticipant = Boolean(state.boardState.auction?.active.includes(playerId));
+  const canTakeLoan = isMyTurn || isDebtDebtor || isAuctionParticipant;
   const loan = player.activeLoan;
   const schedule = calculateLoanSchedule(amount, term);
   const overpayment = roundMoney(schedule.totalRepayment - amount);

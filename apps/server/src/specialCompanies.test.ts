@@ -9,6 +9,7 @@ import {
 } from '@monopoly/shared';
 import {
   resolveTile,
+  payPendingRent,
   buildHouse,
   sellHouse,
   carRent,
@@ -556,6 +557,8 @@ describe('Stage 3: Automotive Companies (Автомобильные компан
     own(state, 5, 'owner');
 
     resolveTile(state, 'visitor', 0);
+    expect(state.turnInfo.pendingRentPayment?.amount).toBe(25);
+    expect(payPendingRent(state, 'visitor')).toBe(true);
 
     expect(state.players.visitor.accountBalance).toBe(975);
     expect(state.players.owner.accountBalance).toBe(1000);
@@ -599,6 +602,8 @@ describe('Stage 3: Gaming Industry (Игровая индустрия)', () => {
     own(state, 12, 'owner');
 
     resolveTile(state, 'visitor', 6, { disableRareTraits: true });
+    expect(state.turnInfo.pendingRentPayment?.amount).toBe(60);
+    expect(payPendingRent(state, 'visitor')).toBe(true);
 
     expect(state.players.visitor.accountBalance).toBe(940);
     expect(state.players.owner.accountBalance).toBe(1000);
@@ -975,9 +980,10 @@ describe('Stage 3: Sequential Auctions (Последовательные аук�
     startAuction(state, 6, 'pA');
     const auction = state.boardState.auction!;
     expect(auction).not.toBeNull();
-    // Only pJailed should be active!
-    expect(auction.active).toEqual(['pJailed']);
-    expect(auction.active).not.toContain('pBankrupt');
+    // Only pJailed and pZeroBalance (can raise funds via credit/assets) should be active!
+    expect(auction.active).toEqual(['pJailed', 'pBankrupt']);
+    expect(auction.active).not.toContain('pFinished');
+    expect(auction.active).not.toContain('pSpectator');
     expect(auction.active).not.toContain('pFinished');
     expect(auction.active).not.toContain('pSpectator');
     expect(auction.active).not.toContain('pA');

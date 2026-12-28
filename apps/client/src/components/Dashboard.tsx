@@ -16,6 +16,7 @@ import DebtResolutionPanel from './dashboard/DebtResolutionPanel';
 import EventBanner from './dashboard/EventBanner';
 import WinnerBanner from './dashboard/WinnerBanner';
 import GuideModal from './dashboard/GuideModal';
+import MiniDiceModal from './dashboard/MiniDiceModal';
 
 export default function Dashboard() {
   const { state, playerId, socketFunctions } = useContext(stateContext);
@@ -108,6 +109,7 @@ export default function Dashboard() {
         </section>
       </section>
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <MiniDiceModal />
     </section>
   );
 }

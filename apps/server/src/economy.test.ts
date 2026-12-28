@@ -21,6 +21,7 @@ import {
   mortgageProperty,
   unmortgageProperty,
   resolveTile,
+  payPendingRent,
   getRentRecipient,
   ownsFullGroup,
 } from './game';
@@ -290,6 +291,8 @@ describe('Task 2: 20 Regular Companies Rent Tables & Rest Fund Routing', () => {
     const totalBefore = state.players.visitor.accountBalance + state.players.owner.accountBalance + state.boardState.restFund;
 
     resolveTile(state, 'visitor', 0, { disableRareTraits: true });
+    expect(state.turnInfo.pendingRentPayment?.amount).toBe(6);
+    expect(payPendingRent(state, 'visitor')).toBe(true);
     // DNS base rent is 6
     expect(state.players.visitor.accountBalance).toBe(994);
     expect(state.players.owner.accountBalance).toBe(1006);
@@ -313,6 +316,8 @@ describe('Task 2: 20 Regular Companies Rent Tables & Rest Fund Routing', () => {
       + state.boardState.restFund;
 
     resolveTile(state, 'visitor', 0, { disableRareTraits: true });
+    expect(state.turnInfo.pendingRentPayment?.amount).toBe(6);
+    expect(payPendingRent(state, 'visitor')).toBe(true);
 
     // Visitor pays $6 rent
     expect(state.players.visitor.accountBalance).toBe(994);
@@ -793,7 +798,11 @@ describe('Task 5: Real Socket.IO Multi-Client Integration Suite', () => {
     room.state.boardState.restFund = 0;
 
     // Execute tile resolution for client 2 landing on tile 6
-    resolveTile(room.state, id2, 0);
+    room.state.boardState.currentPlayer.id = id2;
+    resolveTile(room.state, id2, 0, { disableRareTraits: true });
+    if (room.state.turnInfo.pendingRentPayment) {
+      payPendingRent(room.state, id2);
+    }
 
     // Broadcast update through server io to room
     const updateWithPot = await nextUpdate(client2, () => {

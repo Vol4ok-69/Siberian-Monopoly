@@ -13,6 +13,7 @@ import {
   handleJailRoll,
   applyCard,
   resolveTile,
+  payPendingRent,
   nextTurn,
   checkBalance,
   finalizeAuction,
@@ -364,6 +365,8 @@ describe('resolveTile', () => {
     addPlayer(state, 'p2', { accountBalance: 1000 });
     own(state, 6, 'p2');
     resolveTile(state, 'p1', 0, { disableRareTraits: true });
+    expect(state.turnInfo.pendingRentPayment?.amount).toBe(6);
+    expect(payPendingRent(state, 'p1')).toBe(true);
     expect(state.players.p1.accountBalance).toBe(994);
     expect(state.players.p2.accountBalance).toBe(1006);
   });

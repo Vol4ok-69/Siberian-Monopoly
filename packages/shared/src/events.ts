@@ -62,6 +62,17 @@ export interface TradeResolutionDetails {
   reason?: string;
 }
 
+export interface MiniDiceResultPayload {
+  kind: 'bookmaker' | 'casino';
+  playerId: string;
+  playerName: string;
+  dice: number[];
+  targetLabel: string;
+  won: boolean;
+  cancelled?: boolean;
+  summary: string;
+}
+
 export interface ServerToClientEvents {
   update: (state: GameState) => void;
   'trade requested': (offer: TradeOfferDetails) => void;
@@ -70,6 +81,7 @@ export interface ServerToClientEvents {
   'global event started': (event: GlobalEventNotification) => void;
   'acceleration warning': (warning: AccelerationNotification) => void;
   'chat message': (msg: ChatMessage) => void;
+  'mini dice result': (payload: MiniDiceResultPayload) => void;
 }
 
 export interface BookmakerBetPayload {
@@ -97,6 +109,7 @@ export interface ClientToServerEvents {
   // The server rolls the dice, moves the player, and resolves the tile it lands
   // on — clients no longer generate dice or drive movement (anti-cheat).
   'roll dice': () => void;
+  'pay rent': () => void;
   'buy property': (payload: boolean) => void;
   'put on open market': (saleInfo: SaleInfo) => void;
   'make sale': (item: string) => void;

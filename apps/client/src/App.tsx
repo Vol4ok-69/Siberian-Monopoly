@@ -20,6 +20,7 @@ const socket: AppSocket = io(socketUrl || undefined);
 const socketFunctions: SocketFunctions = {
   newPlayer: (name, roomId) => socket.emit('new player', name, roomId),
   rollDice: () => socket.emit('roll dice'),
+  payRent: () => socket.emit('pay rent'),
   buyProperty: () => socket.emit('buy property', true),
   sendChat: (message) => socket.emit('send chat', message),
   sendWhisper: (payload) => socket.emit('send whisper', payload),

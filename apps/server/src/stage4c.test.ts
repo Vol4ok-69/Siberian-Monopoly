@@ -11,6 +11,7 @@ import {
 import {
   movePlayer,
   resolveTile,
+  payPendingRent,
   resolveBookmakerBet,
   streetRent,
   carRent,
@@ -106,6 +107,7 @@ describe('Stage 4C: 10 Rare Industry Traits', () => {
     addPlayer(s1, 'p2', { accountBalance: 1000 });
     s1.boardState.ownedProps[6] = { id: 'p2', color: 'lightblue', houses: 0, mortgaged: false };
     resolveTile(s1, 'p1', 4, { rareTraitRng: alwaysTrigger });
+    if (s1.turnInfo.pendingRentPayment) payPendingRent(s1, 'p1');
     expect(s1.players.p1.accountBalance).toBe(944);
     expect(s1.boardState.restFund).toBe(50);
 
@@ -174,6 +176,7 @@ describe('Stage 4C: 10 Rare Industry Traits', () => {
     addPlayer(s3, 'p2', { accountBalance: 1000 });
     s3.boardState.ownedProps[21] = { id: 'p2', color: 'red', houses: 0, mortgaged: false };
     resolveTile(s3, 'p1', 4, { rareTraitRng: alwaysTrigger });
+    if (s3.turnInfo.pendingRentPayment) payPendingRent(s3, 'p1');
     expect(s3.players.p1.accountBalance).toBe(1082);
     expect(s3.players.p2.accountBalance).toBe(918);
   });
@@ -185,6 +188,7 @@ describe('Stage 4C: 10 Rare Industry Traits', () => {
     addPlayer(s1, 'p2', { accountBalance: 1000 });
     s1.boardState.ownedProps[26] = { id: 'p2', color: 'yellow', houses: 0, mortgaged: false };
     resolveTile(s1, 'p1', 4, { rareTraitRng: alwaysTrigger });
+    if (s1.turnInfo.pendingRentPayment) payPendingRent(s1, 'p1');
     expect(s1.players.p1.accountBalance).toBe(989);
     expect(s1.players.p1.isJail).toBe(true);
     expect(s1.players.p1.currentTile).toBe(10);
@@ -196,6 +200,7 @@ describe('Stage 4C: 10 Rare Industry Traits', () => {
     addPlayer(s2, 'p2', { accountBalance: 1000 });
     s2.boardState.ownedProps[39] = { id: 'p2', color: 'blue', houses: 0, mortgaged: false };
     resolveTile(s2, 'p1', 4, { rareTraitRng: alwaysTrigger });
+    if (s2.turnInfo.pendingRentPayment) payPendingRent(s2, 'p1');
     expect(s2.players.p1.accountBalance).toBe(950);
     expect(s2.players.p1.temporaryEffects?.some((e) => e.type === 'hr_offer')).toBe(true);
     onRoundCompleted(s2);
@@ -210,6 +215,7 @@ describe('Stage 4C: 10 Rare Industry Traits', () => {
     addPlayer(sLada, 'p2', { accountBalance: 1000 });
     sLada.boardState.ownedProps[5] = { id: 'p2', color: 'railroad', houses: 0, mortgaged: false };
     resolveTile(sLada, 'p1', 4, { rareTraitRng: alwaysTrigger });
+    if (sLada.turnInfo.pendingRentPayment) payPendingRent(sLada, 'p1');
     expect(sLada.players.p1.currentTile).toBe(5);
     expect(sLada.players.p1.accountBalance).toBe(975);
 
@@ -236,6 +242,7 @@ describe('Stage 4C: 10 Rare Industry Traits', () => {
     addPlayer(sGd, 'p2', { accountBalance: 1000 });
     sGd.boardState.ownedProps[12] = { id: 'p2', color: 'company', houses: 0, mortgaged: false };
     resolveTile(sGd, 'p1', 4, { rareTraitRng: alwaysTrigger });
+    if (sGd.turnInfo.pendingRentPayment) payPendingRent(sGd, 'p1');
     expect(sGd.players.p1.accountBalance).toBe(500);
     expect(sGd.boardState.restFund).toBe(460);
   });
@@ -356,6 +363,7 @@ describe('Stage 4C: 11 Global Events, Rounds & Acceleration', () => {
     state.players.p1.accountBalance = 100;
     state.players.p2.accountBalance = 100;
     resolveTile(state, 'p1', 4, { disableRareTraits: true });
+    if (state.turnInfo.pendingRentPayment) payPendingRent(state, 'p1');
     expect(state.players.p1.accountBalance).toBe(94);
     expect(state.players.p2.accountBalance).toBe(103); // 50% burned!
     expect(state.boardState.restFund).toBe(0);
