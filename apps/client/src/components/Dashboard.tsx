@@ -14,6 +14,7 @@ import CreditPanel from './dashboard/CreditPanel';
 import TradePanel from './dashboard/TradePanel';
 import DebtResolutionPanel from './dashboard/DebtResolutionPanel';
 import EventBanner from './dashboard/EventBanner';
+import PlayerInspector from './dashboard/PlayerInspector';
 import WinnerBanner from './dashboard/WinnerBanner';
 import GuideModal from './dashboard/GuideModal';
 import MiniDiceModal from './dashboard/MiniDiceModal';
@@ -116,6 +117,7 @@ export default function Dashboard() {
           <RestPanel tokensSettled={tokensSettled} />
           <DebtResolutionPanel tokensSettled={tokensSettled} />
           <EventBanner />
+          <PlayerInspector />
           <CreditPanel />
           <TradePanel />
           <SellPrompts />

@@ -37,6 +37,39 @@
   opacity: 0.78;
 }
 
+.tile--inspected-dim {
+  opacity: 0.55;
+  transition: opacity 0.18s ease;
+}
+
+.tile--inspected-match {
+  z-index: 15;
+  opacity: 1;
+  box-shadow:
+    0 0 0 3px var(--owner-color),
+    0 0 14px 4px color-mix(in srgb, var(--owner-color) 75%, transparent);
+  animation: inspected-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes inspected-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 3px var(--owner-color),
+      0 0 10px 2px color-mix(in srgb, var(--owner-color) 60%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px var(--owner-color),
+      0 0 18px 6px color-mix(in srgb, var(--owner-color) 85%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile--inspected-match {
+    animation: none;
+  }
+}
+
 /* Ownership marker: clear inner border + corner dot so even light colours
    (e.g. yellow) stand out cleanly on the white tile background. */
 .tile__owner-frame {
@@ -220,6 +253,8 @@
 .center {
   grid-area: 2 / 2 / 11 / 11;
   position: relative;
+  display: flex;
+  flex-direction: column;
   align-self: center;
   justify-self: center;
   width: 96%;
@@ -230,6 +265,64 @@
   border-radius: 12px;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 8px 24px rgba(0, 0, 0, 0.22);
   overflow: hidden;
+}
+
+.center__hud {
+  flex: 0 0 auto;
+  min-height: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5vmin 0.8vmin;
+  padding: 0.45vmin 1vmin;
+  background: #e7ede5;
+  border-bottom: 1px solid #cad5c8;
+  box-sizing: border-box;
+  z-index: 2;
+}
+
+.center__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.hud-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2vmin 0.75vmin;
+  border-radius: 999px;
+  font-size: clamp(10px, 1.15vmin, 13px);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.hud-badge--neutral {
+  background: #ffffff;
+  color: #244038;
+  border-color: #cbd5cb;
+}
+
+.hud-badge--fund {
+  background: #e8f5e9;
+  color: #1b5e20;
+  border-color: #c8e6c9;
+}
+
+.hud-badge--warn {
+  background: #fff3e0;
+  color: #e65100;
+  border-color: #ffcc80;
+}
+
+.hud-badge--purple {
+  background: #f3e5f5;
+  color: #4a148c;
+  border-color: #ce93d8;
 }
 
 .tile__start {

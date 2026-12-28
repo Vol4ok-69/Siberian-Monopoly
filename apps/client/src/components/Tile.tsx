@@ -3,6 +3,7 @@ import './style/Board.css';
 import stateContext from '../internal';
 import BackOfCard from './BackOfCard';
 import cardFlipContext from '../cardFlipContext';
+import inspectedPlayerContext from '../inspectedPlayerContext';
 import { tileState, type Tile as TileData } from '@monopoly/shared';
 
 interface TileProps {
@@ -15,6 +16,7 @@ function Tile({ id, position, tile: propsTile }: TileProps) {
   const tile = propsTile ?? tileState[id];
   const { state } = useContext(stateContext);
   const { cardsBack, dispatch } = useContext(cardFlipContext);
+  const { inspectedPlayerId } = useContext(inspectedPlayerContext);
 
   const handleCardClick = () => {
     const cardsFlipped = cardsBack.map((card, index) => {
@@ -28,6 +30,11 @@ function Tile({ id, position, tile: propsTile }: TileProps) {
   const isOwned = state.loaded
     && Object.prototype.hasOwnProperty.call(state.boardState.ownedProps, id);
   const owned = isOwned ? state.boardState.ownedProps[id] : undefined;
+  const inspectedClass = inspectedPlayerId === null
+    ? ''
+    : owned?.id === inspectedPlayerId
+      ? ' tile--inspected-match'
+      : ' tile--inspected-dim';
 
   if (!cardsBack[id]?.clicked) {
     const isCompany = typeof tile.price === 'number';
@@ -36,7 +43,7 @@ function Tile({ id, position, tile: propsTile }: TileProps) {
       <article
         role="presentation"
         onClick={handleCardClick}
-        className={`Tile tile${id} ${position}${owned ? ' tile--owned' : ''}${owned?.mortgaged ? ' tile--mortgaged' : ''}`}
+        className={`Tile tile${id} ${position}${owned ? ' tile--owned' : ''}${owned?.mortgaged ? ' tile--mortgaged' : ''}${inspectedClass}`}
         id={String(id)}
         style={owned ? ({ '--owner-color': owned.color } as CSSProperties) : undefined}
       >

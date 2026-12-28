@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import stateContext from '../../internal';
+import inspectedPlayerContext from '../../inspectedPlayerContext';
 import { formatMoney } from './format';
 
 // The "Players" panel: the active roster (with balances, jail/card badges and a
@@ -8,6 +9,7 @@ import { formatMoney } from './format';
 // token has finished walking, rather than the instant the server flips turns.
 export default function PlayerList({ activePlayerId }: { activePlayerId: string }) {
   const { state, playerId, socketFunctions } = useContext(stateContext);
+  const { inspectedPlayerId, setInspectedPlayerId } = useContext(inspectedPlayerContext);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [confirmKickId, setConfirmKickId] = useState<string | null>(null);
   const confirmTimerRef = useRef<number | undefined>(undefined);
@@ -71,12 +73,16 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
               } = state.players[player];
               const isCurrent = activePlayerId === player;
               const isDisconnected = connected === false;
+              const isInspected = inspectedPlayerId === player;
+              const canInspect = state.boardState.gameStarted;
               const hasSkipTurn = Boolean(temporaryEffects?.some((e) => e.type === 'skip_turn' && e.remainingTurns > 0));
               return (
                 <li
                   key={player}
-                  className={`player-card${isCurrent ? ' player-card--active' : ''}`}
+                  className={`player-card${isCurrent ? ' player-card--active' : ''}${canInspect ? ' player-card--interactive' : ''}${isInspected ? ' player-card--inspected' : ''}`}
                   style={{ borderLeftColor: color, opacity: isDisconnected ? 0.55 : 1 }}
+                  title={canInspect ? 'Нажмите, чтобы подсветить компании и посмотреть активы игрока' : undefined}
+                  onClick={canInspect ? () => setInspectedPlayerId((prev) => (prev === player ? null : player)) : undefined}
                 >
                   <span className="player-card__disc" style={{ backgroundColor: color }}>
                     <span className="player-card__initial">{name.slice(0, 1).toUpperCase()}</span>
@@ -131,7 +137,10 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
                             className="player-card__host-btn"
                             title="Пропустить ход отключённого игрока"
                             disabled={!canSkip}
-                            onClick={() => socketFunctions.hostForceSkip(player)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              socketFunctions.hostForceSkip(player);
+                            }}
                           >
                             ⏭
                           </button>
@@ -139,7 +148,10 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
                             type="button"
                             className={`player-card__host-btn player-card__host-btn--danger${isConfirming ? ' player-card__host-btn--confirm' : ''}`}
                             title={isConfirming ? 'Нажмите ещё раз для подтверждения' : 'Исключить отключённого игрока (банкротство)'}
-                            onClick={() => handleKickClick(player)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleKickClick(player);
+                            }}
                           >
                             {isConfirming ? 'Точно?' : '✖'}
                           </button>
