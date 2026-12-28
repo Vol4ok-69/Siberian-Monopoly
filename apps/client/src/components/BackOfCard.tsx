@@ -1,4 +1,6 @@
-import { useState, useContext, useEffect } from 'react';
+import {
+  useState, useContext, useEffect, useLayoutEffect, useRef, type CSSProperties,
+} from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   tileState,
@@ -19,6 +21,8 @@ interface BackOfCardProps {
 
 const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const [ownership, setOwnership] = useState<string | false>(false);
+  const [clampOffset, setClampOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const cardRef = useRef<HTMLElement | null>(null);
   const { state, playerId, socketFunctions } = useContext(stateContext);
   const { handlePutOpenMarket } = useContext(sellPromptContext);
   const reduced = useReducedMotion() ?? false;
@@ -78,6 +82,42 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
       setOwnership(false);
     }
   }, [state.boardState.ownedProps, id]);
+
+  // Clamp the expanded card inside the viewport with an 8px margin without touching transform.
+  useLayoutEffect(() => {
+    const updateClamp = () => {
+      const el = cardRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const pad = 8;
+      let dx = 0;
+      let dy = 0;
+      if (rect.bottom > window.innerHeight - pad) {
+        dy = (window.innerHeight - pad) - rect.bottom;
+      } else if (rect.top < pad) {
+        dy = pad - rect.top;
+      }
+      if (rect.right > window.innerWidth - pad) {
+        dx = (window.innerWidth - pad) - rect.right;
+      } else if (rect.left < pad) {
+        dx = pad - rect.left;
+      }
+      if (dx !== 0 || dy !== 0) {
+        setClampOffset((prev) => ({
+          x: Math.round(prev.x + dx),
+          y: Math.round(prev.y + dy),
+        }));
+      }
+    };
+
+    setClampOffset({ x: 0, y: 0 });
+    const raf = window.requestAnimationFrame(updateClamp);
+    window.addEventListener('resize', updateClamp);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updateClamp);
+    };
+  }, [id, ownership, houses, isMortgaged]);
 
   const renderDetails = () => {
     if (tile.tileType === 'normal' && tile.rentTiers) {
@@ -247,7 +287,16 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
       transition={reduced ? { duration: 0 } : { duration: 0.35, ease: 'easeOut' }}
       style={{ transformPerspective: 600 }}
     >
-      <article role="presentation" onClick={handleCardClick} className={`Tile-back tile-back__${position}`}>
+      <article
+        ref={cardRef}
+        role="presentation"
+        onClick={handleCardClick}
+        className={`Tile-back tile-back__${position}`}
+        style={{
+          '--clamp-x': `${clampOffset.x}px`,
+          '--clamp-y': `${clampOffset.y}px`,
+        } as CSSProperties}
+      >
         <p className="tile-back__name" style={tile.colorHex ? { backgroundColor: tile.colorHex } : undefined}>
           {tile.streetName}
         </p>

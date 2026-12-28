@@ -23,8 +23,8 @@ export const movePlayer = (state: GameState, playerId: string, steps: number): v
       sendToLog(
         state,
         isExact
-          ? `${player.name} landed exactly on start and received $${bonus}`
-          : `${player.name} has passed start and received $${bonus}`,
+          ? `${player.name} остановился точно на клетке «Старт» и получил $${bonus}.`
+          : `${player.name} прошёл клетку «Старт» и получил $${bonus}.`,
       );
     }
   }

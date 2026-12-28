@@ -27,7 +27,7 @@ import { createServer } from './createServer';
 import { registerSocketHandlers } from './socket';
 import { deleteRoom, getRoom, type Room } from './rooms';
 import type { AppServer } from './socket/types';
-import { scheduleCounterTimeout, clearTradeTimer } from './socket/trade';
+import { scheduleTradeTimeout as scheduleCounterTimeout, clearTradeTimer } from './socket/trade';
 
 const makeState = (): GameState => ({
   boardState: {

@@ -40,13 +40,13 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
   const seenIncomingKeysRef = useRef<Set<string>>(new Set());
 
   const activeTrades = Object.values(state.activeTrades ?? {});
-  const hasCountered = activeTrades.some((t) => t.status === 'countered' && t.expiresAt);
+  const hasTimedTrade = activeTrades.some((t) => Boolean(t.expiresAt));
 
   useEffect(() => {
-    if (!hasCountered) return undefined;
+    if (!hasTimedTrade) return undefined;
     const interval = setInterval(() => setNowMs(Date.now()), 500);
     return () => clearInterval(interval);
-  }, [hasCountered]);
+  }, [hasTimedTrade]);
 
   // Auto-open the modal on the "Активные сделки" tab when a new incoming trade or counter-offer arrives.
   useEffect(() => {
@@ -322,6 +322,7 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
       <div className="guide-list">
         {myTrades.map((trade) => {
           const isResponder = trade.responderId === playerId;
+          const responderName = state.players[trade.responderId]?.name ?? trade.responderId;
           const initiatorName = state.players[trade.initiatorId]?.name ?? trade.initiatorId;
           const targetName = state.players[trade.targetId]?.name ?? trade.targetId;
           const secsLeft = trade.expiresAt
@@ -338,8 +339,12 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
                   {`${trade.isDebtBuyout ? 'Откуп имуществом' : 'Обмен'}: ${initiatorName} ↔ ${targetName}`}
                 </span>
                 <div className="guide-badges" style={{ marginTop: 0 }}>
-                  {trade.status === 'countered' && secsLeft !== undefined ? (
-                    <span className="guide-badge guide-badge--purple">{`Встречное: ${secsLeft} с`}</span>
+                  {secsLeft !== undefined ? (
+                    <span className="guide-badge guide-badge--purple">
+                      {trade.status === 'countered'
+                        ? `Встречное: ${secsLeft} с`
+                        : `Осталось: ${secsLeft} с`}
+                    </span>
                   ) : null}
                   {isResponder ? (
                     <span className="guide-badge guide-badge--warn">Ждёт вашего ответа</span>
@@ -477,7 +482,9 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
               ) : (
                 <div className="modal-actions">
                   <span className="guide-item__text" style={{ alignSelf: 'center', marginRight: 'auto' }}>
-                    Ожидается ответ собеседника...
+                    {secsLeft !== undefined
+                      ? `Ждёт ответа ${responderName} (${secsLeft} с) – таймер хода на паузе`
+                      : `Ждёт ответа ${responderName}...`}
                   </span>
                   {trade.status === 'pending' ? (
                     <button

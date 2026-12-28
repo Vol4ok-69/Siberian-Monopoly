@@ -98,6 +98,7 @@ export const createTradeOffer = (
   state: GameState,
   initiatorId: string,
   payload: CreateTradeOfferPayload,
+  nowMs = Date.now(),
 ): TradeActionResult => {
   if (!state.boardState.gameStarted || state.boardState.winner) {
     return { success: false, error: 'Игра не активна' };
@@ -165,6 +166,8 @@ export const createTradeOffer = (
     status: 'pending',
     counterCount: 0,
     isDebtBuyout,
+    expiresAt: nowMs + COUNTER_OFFER_TIMEOUT_SECONDS * 1000,
+    timer: COUNTER_OFFER_TIMEOUT_SECONDS,
   };
   state.activeTrades[trade.id] = trade;
 
@@ -346,7 +349,7 @@ export const declineTradeOffer = (
   sendToLog(
     state,
     expired
-      ? `Время ответа на встречное предложение между ${initiatorName} и ${targetName} истекло (30 с).`
+      ? `Время ответа на предложение между ${initiatorName} и ${targetName} истекло (30 с).`
       : `Предложение обмена между ${initiatorName} и ${targetName} отклонено.`,
   );
 

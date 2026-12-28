@@ -164,6 +164,22 @@
   animation: turn-pulse 1.4s ease-in-out infinite;
 }
 
+.player-card__timer--warn {
+  color: #e65100;
+}
+
+.player-card__timer--warn .player-card__turn-dot {
+  background: #e65100;
+}
+
+.player-card__timer--urgent {
+  color: #b71c1c;
+}
+
+.player-card__timer--urgent .player-card__turn-dot {
+  background: #b71c1c;
+}
+
 @keyframes turn-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.35; transform: scale(0.75); }

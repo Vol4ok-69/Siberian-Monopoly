@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 // How long each single-tile hop takes while a piece walks the board.
-const STEP_MS = 200;
+const STEP_MS = 190;
 // A normal dice move is 2..12 tiles. Anything longer forward is treated as a
 // teleport (jail, advance to start, "go back" cards) and snaps instantly.
 const MAX_WALK = 12;

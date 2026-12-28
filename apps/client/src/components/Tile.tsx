@@ -1,8 +1,6 @@
 import { useContext, type CSSProperties } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
 import './style/Board.css';
 import stateContext from '../internal';
-import displayPositionsContext from '../displayPositionsContext';
 import BackOfCard from './BackOfCard';
 import cardFlipContext from '../cardFlipContext';
 import { tileState, type Tile as TileData } from '@monopoly/shared';
@@ -11,37 +9,6 @@ interface TileProps {
   id: number;
   position: string;
   tile?: TileData;
-}
-
-// Renders the tokens of every player currently standing on this tile. Each token
-// carries a stable `layoutId`, so when a player moves the token glides from its
-// old tile to the new one (framer-motion shared-layout animation).
-function PlayerTokens({ tileId }: { tileId: number }) {
-  const { state } = useContext(stateContext);
-  const displayPositions = useContext(displayPositionsContext);
-  const reduced = useReducedMotion() ?? false;
-  return (
-    <div className="player__token--wrapper">
-      {Object.keys(state.players)
-        .filter(playerKey => (displayPositions[playerKey] ?? state.players[playerKey].currentTile)
-          === tileId)
-        .map(playerKey => (
-          <motion.div
-            key={playerKey}
-            layoutId={`token-${playerKey}`}
-            className="player__token"
-            style={{ backgroundColor: state.players[playerKey].color }}
-            transition={reduced
-              ? { duration: 0 }
-              : { type: 'tween', ease: 'linear', duration: 0.18 }}
-          >
-            <span className="player__token-initial">
-              {state.players[playerKey].name.slice(0, 1).toUpperCase()}
-            </span>
-          </motion.div>
-        ))}
-    </div>
-  );
 }
 
 function Tile({ id, position, tile: propsTile }: TileProps) {
@@ -136,7 +103,6 @@ function Tile({ id, position, tile: propsTile }: TileProps) {
                     loading="lazy"
                   />
                 ) : null}
-                <PlayerTokens tileId={id} />
                 <p className="tile__price">{`$${tile.price}`}</p>
               </div>
             </>
@@ -171,7 +137,6 @@ function Tile({ id, position, tile: propsTile }: TileProps) {
                   ) : null;
                 })()
               )}
-              <PlayerTokens tileId={id} />
               {tile.taxAmount ? (
                 <p className="tile__special--price">{`$${tile.taxAmount}`}</p>
               ) : tile.taxPercent ? (

@@ -1182,7 +1182,8 @@ describe('Stage 3: Sequential Auctions (Последовательные аук�
       vi.advanceTimersByTime(15000);
       expect(room.state.boardState.currentPlayer.id).toBe('p2');
 
-      // Another 15s pass (30s total for p2) -> now p2 times out and turn passes to p1
+      // Another 15s pass (30s total for p2) -> now p2 (who already moved) times out and turn passes to p1
+      room.state.boardState.currentPlayer.hasMoved = true;
       vi.advanceTimersByTime(15000);
       expect(room.state.boardState.currentPlayer.id).toBe('p1');
     } finally {

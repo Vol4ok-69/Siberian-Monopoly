@@ -69,14 +69,14 @@ export default function Dice() {
               disabled={!canRoll}
               onClick={() => socketFunctions.rollDice()}
             >
-              Roll Dice
+              Бросить кости
             </button>
           )}
           <div className="dice__cubes">
             <DieCube value={first} spins={spins} reduced={reduced} />
             <DieCube value={second} spins={spins + 1} reduced={reduced} />
           </div>
-          <p className="dice__result">{`Result: ${first + second}`}</p>
+          <p className="dice__result">{`Выпало: ${first + second}`}</p>
         </section>
       ) : null}
     </>

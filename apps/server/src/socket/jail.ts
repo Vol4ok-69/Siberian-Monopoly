@@ -1,4 +1,4 @@
-import { JAIL_BAIL_AMOUNT, roundMoney } from '@monopoly/shared';
+import { JAIL_BAIL_AMOUNT, JAIL_TILE_INDEX, roundMoney } from '@monopoly/shared';
 import { sendToLog } from '../game';
 import { getRoom, getSocketPlayerId } from '../rooms';
 import type { AppServer, AppSocket } from './types';
@@ -22,6 +22,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     }
     player.accountBalance = roundMoney(player.accountBalance - JAIL_BAIL_AMOUNT);
     state.boardState.restFund = roundMoney(state.boardState.restFund + JAIL_BAIL_AMOUNT);
+    player.currentTile = JAIL_TILE_INDEX;
     player.isJail = false;
     player.jailRounds = 0;
     sendToLog(state, `${player.name} оплатил залог $${JAIL_BAIL_AMOUNT} в фонд «Отдых» и вышел из тюрьмы.`);
@@ -39,6 +40,7 @@ export function registerJailHandlers(io: AppServer, socket: AppSocket): void {
     if (state.boardState.currentPlayer.id !== playerId) return;
     if (player.getOutOfJailCards < 1) return;
     player.getOutOfJailCards -= 1;
+    player.currentTile = JAIL_TILE_INDEX;
     player.isJail = false;
     player.jailRounds = 0;
     sendToLog(state, `${player.name} использовал карту освобождения из тюрьмы.`);

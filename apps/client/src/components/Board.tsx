@@ -4,13 +4,14 @@ import {
   useContext,
   useReducer,
   useMemo,
+  useRef,
 } from 'react';
-import { LayoutGroup } from 'framer-motion';
 import './style/Board.css';
 import stateContext from '../internal';
 import displayPositionsContext from '../displayPositionsContext';
 import useSteppedPositions from '../useSteppedPositions';
 import Tile from './Tile';
+import BoardTokensOverlay from './BoardTokensOverlay';
 import { tileState } from '@monopoly/shared';
 import Dice from './Dice';
 import Log from './Log';
@@ -34,6 +35,7 @@ const reducer = (state: CardFlipItem[], action: CardFlipAction): CardFlipItem[] 
 function Board() {
   const [cardsBack, dispatch] = useReducer(reducer, initialCardFlips);
   const { playerId, state } = useContext(stateContext);
+  const boardRef = useRef<HTMLElement | null>(null);
 
   // Authoritative tile per player, from the server. The stepper walks the shown
   // positions toward these one tile at a time.
@@ -79,35 +81,34 @@ function Board() {
     >
       <cardFlipContext.Provider value={{ cardsBack, dispatch }}>
         <displayPositionsContext.Provider value={displayPositions}>
-          <section className="Board">
-            <LayoutGroup>
-              {
-                tiles.map((tile, index) => {
-                  if (index === 0) {
-                    return <Tile key={index} position="tile__start" id={index} tile={tile} />;
-                  }
-                  if (index > 0 && index <= 10) {
-                    return <Tile key={index} position="tile__horizontal--bottom" id={index} tile={tile} />;
-                  }
-                  if (index >= 11 && index <= 19) {
-                    return <Tile key={index} position="tile__vertical--left" id={index} tile={tile} />;
-                  }
-                  if (index >= 20 && index <= 30) {
-                    return <Tile key={index} position="tile__horizontal--top" id={index} tile={tile} />;
-                  }
-                  if (index >= 31 && index <= 39) {
-                    return <Tile key={index} position="tile__vertical--right" id={index} tile={tile} />;
-                  }
-                  return null;
-                })
-              }
-            </LayoutGroup>
+          <section className="Board" ref={boardRef}>
+            {
+              tiles.map((tile, index) => {
+                if (index === 0) {
+                  return <Tile key={index} position="tile__start" id={index} tile={tile} />;
+                }
+                if (index > 0 && index <= 10) {
+                  return <Tile key={index} position="tile__horizontal--bottom" id={index} tile={tile} />;
+                }
+                if (index >= 11 && index <= 19) {
+                  return <Tile key={index} position="tile__vertical--left" id={index} tile={tile} />;
+                }
+                if (index >= 20 && index <= 30) {
+                  return <Tile key={index} position="tile__horizontal--top" id={index} tile={tile} />;
+                }
+                if (index >= 31 && index <= 39) {
+                  return <Tile key={index} position="tile__vertical--right" id={index} tile={tile} />;
+                }
+                return null;
+              })
+            }
             <section className="center">
               <Dice />
               <Log />
               <MarketPlace />
               <Dashboard />
             </section>
+            <BoardTokensOverlay boardRef={boardRef} />
           </section>
         </displayPositionsContext.Provider>
       </cardFlipContext.Provider>

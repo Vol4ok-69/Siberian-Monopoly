@@ -21,7 +21,11 @@
   background: #ffffff;
   padding-bottom: 0.6vmin;
   box-sizing: border-box;
-  overflow: hidden;
+  max-height: calc(100vh - 16px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin-left: var(--clamp-x, 0px);
+  margin-top: var(--clamp-y, 0px);
 }
 
 .tile-back__tile__horizontal--top {
@@ -79,6 +83,28 @@
   bottom: auto;
   left: auto;
   right: 0;
+}
+
+/* Lower sections of left/right columns open upward inside the viewport. */
+.tile11 .Tile-back,
+.tile12 .Tile-back,
+.tile13 .Tile-back,
+.tile37 .Tile-back,
+.tile38 .Tile-back,
+.tile39 .Tile-back {
+  top: auto;
+  bottom: 0;
+}
+
+/* Upper sections of left/right columns open downward inside the viewport. */
+.tile17 .Tile-back,
+.tile18 .Tile-back,
+.tile19 .Tile-back,
+.tile31 .Tile-back,
+.tile32 .Tile-back,
+.tile33 .Tile-back {
+  top: 0;
+  bottom: auto;
 }
 
 .Tile-back:hover {

@@ -131,6 +131,7 @@ export const calculateLoanSchedule = (amount: number, term: LoanTerm): LoanSched
 export const MAX_TRADE_OFFERS_PER_TURN = 3;
 export const MAX_DEBT_BUYOUT_OFFERS = 3;
 export const COUNTER_OFFER_TIMEOUT_SECONDS = 30;
+export const JAIL_TILE_INDEX = 10;
 export const JAIL_BAIL_AMOUNT = 50;
 
 // A property is tradable if owned by `ownerId` and neither it nor any property

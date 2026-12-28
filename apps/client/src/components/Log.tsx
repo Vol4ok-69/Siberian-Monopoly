@@ -83,7 +83,7 @@ export default function Log() {
 
       <section ref={scrollRef} className="center__log">
         {!state.loaded ? (
-          <p>Loading...</p>
+          <p>Загрузка...</p>
         ) : tab === 'log' ? (
           state.boardState.logs.map((e, i) => (
             <motion.p
@@ -141,7 +141,7 @@ export default function Log() {
             maxLength={300}
             placeholder={recipientId === 'all' ? 'Сообщение всем...' : 'Личное сообщение...'}
           />
-          <button className="center__chat--button" type="submit">Send</button>
+          <button className="center__chat--button" type="submit">Отправить</button>
         </form>
       </section>
     </section>

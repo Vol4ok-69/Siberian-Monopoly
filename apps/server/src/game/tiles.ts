@@ -2,6 +2,7 @@ import {
   tileState,
   chanceCards,
   calculateLuxuryTax,
+  JAIL_TILE_INDEX,
   JAIL_BAIL_AMOUNT,
   roundMoney,
   type GameCard,
@@ -184,7 +185,7 @@ export const applyCard = (
   let moved = false;
 
   if (card.goToJail) {
-    player.currentTile = 10;
+    player.currentTile = JAIL_TILE_INDEX;
     player.isJail = true;
     player.jailRounds = 0;
   } else if (typeof card.moveToTile === 'number') {
@@ -277,7 +278,7 @@ export const payPendingRent = (state: GameState, playerId: string): boolean => {
   if (pending.afterEffect === 'restaurant_food_poisoning') {
     player.isJail = true;
     player.jailRounds = 0;
-    player.currentTile = 10;
+    player.currentTile = JAIL_TILE_INDEX;
     addSkipTurnEffect(state, playerId, 1, 'Пищевое отравление');
   } else if (pending.afterEffect === 'gamedev_wipe' && !state.turnInfo.pendingDebtResolution) {
     applyGamedevWipe(state, playerId);
@@ -346,7 +347,7 @@ export const resolveTile = (
             }
             player.isJail = true;
             player.jailRounds = 0;
-            player.currentTile = 10;
+            player.currentTile = JAIL_TILE_INDEX;
             addSkipTurnEffect(state, playerId, 1, 'Пищевое отравление');
             return;
           }
@@ -524,7 +525,7 @@ export const resolveTile = (
     case 'gojail':
       player.isJail = true;
       player.jailRounds = 0;
-      player.currentTile = 10;
+      player.currentTile = JAIL_TILE_INDEX;
       sendToLog(state, `${playerName} отправлен в тюрьму.`);
       nextTurn(state);
       break;
@@ -555,34 +556,37 @@ export const resolveTile = (
 export const handleJailRoll = (state: GameState, playerId: string, dice: DiceValue): void => {
   const player = state.players[playerId];
   if (!player) return;
-  const { jailRounds, currentTile, name } = player;
+  const { jailRounds, name } = player;
   const diceResult = dice.dice1 + dice.dice2;
   state.boardState.diceValue = dice;
 
   let escaped = false;
   if (dice.dice1 === dice.dice2) {
-    player.currentTile = (currentTile + diceResult) % 40;
+    player.currentTile = (JAIL_TILE_INDEX + diceResult) % 40;
     player.isJail = false;
     player.jailRounds = 0;
+    state.boardState.currentPlayer.hasMoved = true;
     sendToLog(state, `${name} выбросил дубль и вышел из тюрьмы!`);
     escaped = true;
   } else if (jailRounds === 2) {
     if (player.accountBalance < JAIL_BAIL_AMOUNT) {
+      player.currentTile = JAIL_TILE_INDEX;
       createDebtResolution(state, {
         debtorId: playerId,
         creditorType: 'restFund',
         amount: JAIL_BAIL_AMOUNT,
         reason: 'jail_fine',
-        tileIndex: currentTile,
+        tileIndex: JAIL_TILE_INDEX,
         resumeNextTurn: true,
       });
       return;
     }
     player.accountBalance = roundMoney(player.accountBalance - JAIL_BAIL_AMOUNT);
     state.boardState.restFund = roundMoney(state.boardState.restFund + JAIL_BAIL_AMOUNT);
-    player.currentTile = (currentTile + diceResult) % 40;
+    player.currentTile = (JAIL_TILE_INDEX + diceResult) % 40;
     player.isJail = false;
     player.jailRounds = 0;
+    state.boardState.currentPlayer.hasMoved = true;
     sendToLog(state, `${name} оплатил штраф $${JAIL_BAIL_AMOUNT} в фонд «Отдых» и вышел из тюрьмы.`);
     escaped = true;
   } else {

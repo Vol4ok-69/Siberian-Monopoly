@@ -9,7 +9,7 @@ import {
 } from '../game';
 import { getRoom, getSocketPlayerId, type Room } from '../rooms';
 import type { AppServer, AppSocket } from './types';
-import { syncTurnTimer } from './auction';
+import { clearRoomTimers, syncTurnTimer } from './auction';
 
 export const clearTradeTimer = (room: Room, tradeId: string): void => {
   const handle = room.tradeTimers?.get(tradeId);
@@ -27,7 +27,7 @@ export const clearAllTradeTimers = (room: Room): void => {
   room.tradeTimers.clear();
 };
 
-export const scheduleCounterTimeout = (
+export const scheduleTradeTimeout = (
   io: AppServer,
   room: Room,
   tradeId: string,
@@ -39,7 +39,7 @@ export const scheduleCounterTimeout = (
   const timeout = setTimeout(() => {
     room.tradeTimers?.delete(tradeId);
     const active = room.state.activeTrades?.[tradeId];
-    if (!active || active.status !== 'countered') return;
+    if (!active || (active.status !== 'pending' && active.status !== 'countered')) return;
     const res = declineTradeOffer(room.state, active.responderId, tradeId, true);
     if (res.success && res.initiatorId && res.targetId) {
       const details = {
@@ -51,6 +51,9 @@ export const scheduleCounterTimeout = (
       };
       io.to(res.initiatorId).emit('trade resolved', details);
       io.to(res.targetId).emit('trade resolved', details);
+      if (Object.keys(room.state.activeTrades ?? {}).length === 0) {
+        syncTurnTimer(io, room);
+      }
       io.to(room.id).emit('update', room.state);
     }
   }, COUNTER_OFFER_TIMEOUT_SECONDS * 1000);
@@ -63,6 +66,8 @@ export function registerTradeAndDebtHandlers(io: AppServer, socket: AppSocket): 
     if (!room || !payload || typeof payload !== 'object') return;
     const res = createTradeOffer(room.state, getSocketPlayerId(socket), payload);
     if (!res.success || !res.trade) return;
+    clearRoomTimers(room);
+    scheduleTradeTimeout(io, room, res.trade.id);
     io.to(res.trade.responderId).emit('trade requested', res.trade);
     io.to(room.id).emit('update', room.state);
   });
@@ -72,7 +77,8 @@ export function registerTradeAndDebtHandlers(io: AppServer, socket: AppSocket): 
     if (!room || !payload || typeof payload !== 'object' || typeof payload.tradeId !== 'string') return;
     const res = counterTradeOffer(room.state, getSocketPlayerId(socket), payload);
     if (!res.success || !res.trade) return;
-    scheduleCounterTimeout(io, room, res.trade.id);
+    clearRoomTimers(room);
+    scheduleTradeTimeout(io, room, res.trade.id);
     io.to(res.trade.responderId).emit('trade requested', res.trade);
     io.to(room.id).emit('update', room.state);
   });
@@ -122,6 +128,9 @@ export function registerTradeAndDebtHandlers(io: AppServer, socket: AppSocket): 
       };
       io.to(res.initiatorId).emit('trade resolved', details);
       io.to(res.targetId).emit('trade resolved', details);
+    }
+    if (Object.keys(room.state.activeTrades ?? {}).length === 0) {
+      syncTurnTimer(io, room);
     }
     io.to(room.id).emit('update', room.state);
   });

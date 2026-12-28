@@ -9,12 +9,12 @@ const MarketPlace = () => {
 
   return (
     <section className="dashboard__market-place--container">
-      <h1 className="dashboard__market-place__title">The open market:</h1>
+      <h1 className="dashboard__market-place__title">Открытый рынок:</h1>
       <div className="dashboard__market-place__scroll">
         <div className="dashboard__market-place__row dashboard__market-place__row--head">
-          <span className="dashboard__market-place__subtitle">Seller</span>
-          <span className="dashboard__market-place__subtitle">Property</span>
-          <span className="dashboard__market-place__subtitle">Price</span>
+          <span className="dashboard__market-place__subtitle">Продавец</span>
+          <span className="dashboard__market-place__subtitle">Компания</span>
+          <span className="dashboard__market-place__subtitle">Цена</span>
           <span className="dashboard__market-place__subtitle" aria-label="Действие" />
         </div>
         {state.loaded && items.length > 0 ? (

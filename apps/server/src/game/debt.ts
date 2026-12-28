@@ -1,4 +1,5 @@
 import {
+  JAIL_TILE_INDEX,
   roundMoney,
   type DebtCreditorType,
   type DebtReason,
@@ -7,6 +8,7 @@ import {
 } from '@monopoly/shared';
 import { sendToLog } from './text';
 import { checkWinner, nextTurn } from './turn';
+import { resolveTile } from './tiles';
 
 export interface CreateDebtInput {
   debtorId: string;
@@ -141,17 +143,22 @@ export const settleDebt = (
   }
 
   // Handle jail release on 3rd failed roll fine settlement
-  if (debt.reason === 'jail_fine' && debtor.isJail) {
-    const diceSum = (state.boardState.diceValue.dice1 ?? 0) + (state.boardState.diceValue.dice2 ?? 0);
+  const isJailFineRelease = Boolean(debt.reason === 'jail_fine' && debtor.isJail);
+  let jailFineDiceSum = 0;
+  if (isJailFineRelease) {
+    jailFineDiceSum = (state.boardState.diceValue.dice1 ?? 0) + (state.boardState.diceValue.dice2 ?? 0);
     debtor.isJail = false;
     debtor.jailRounds = 0;
-    debtor.currentTile = (debtor.currentTile + diceSum) % 40;
+    debtor.currentTile = (JAIL_TILE_INDEX + jailFineDiceSum) % 40;
+    state.boardState.currentPlayer.hasMoved = true;
     sendToLog(state, `${debtor.name} оплатил тюремный штраф $${debt.amount} и вышел на свободу.`);
   }
 
   const { resumeNextTurn, reason, amount } = debt;
   clearDebtFlags(state, reason);
-  if (resumeNextTurn && !state.boardState.winner) {
+  if (isJailFineRelease && !state.boardState.winner) {
+    resolveTile(state, playerId, jailFineDiceSum);
+  } else if (resumeNextTurn && !state.boardState.winner) {
     nextTurn(state);
   }
   return { success: true, settled: true, amount, reason };

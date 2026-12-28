@@ -1,17 +1,36 @@
-import { useContext } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import stateContext from '../../internal';
 import { formatMoney } from './format';
 
 // The "Players" panel: the active roster (with balances, jail/card badges and a
-// "Turn" marker) plus a "Bankrupt" list once players start dropping out.
+// "Turn" marker with live countdown) plus a "Bankrupt" list once players start dropping out.
 // `activePlayerId` is held by Dashboard so the turn marker only moves once every
 // token has finished walking, rather than the instant the server flips turns.
 export default function PlayerList({ activePlayerId }: { activePlayerId: string }) {
   const { state } = useContext(stateContext);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const turnEndsAt = state.boardState.turnEndsAt;
+  const showCountdown = state.loaded
+    && state.boardState.gameStarted
+    && !state.boardState.winner
+    && typeof turnEndsAt === 'number'
+    && turnEndsAt > 0;
+
+  useEffect(() => {
+    if (!showCountdown) return undefined;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [showCountdown, turnEndsAt]);
+
+  const secsLeft = showCountdown && typeof turnEndsAt === 'number'
+    ? Math.max(0, Math.ceil((turnEndsAt - nowMs) / 1000))
+    : null;
 
   return (
     <section className="center__dashboard__block center__dashboard__block--players">
-      <h3 className="center__dashboard__title">Players</h3>
+      <h3 className="center__dashboard__title">Игроки</h3>
 
       {state.loaded
         ? (
@@ -42,13 +61,13 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
                         ? <span className="player-card__tag" title="Пропуск следующего хода">⏭</span>
                         : null}
                       {isJail
-                        ? <span className="player-card__tag" title="Currently in jail">🔒</span>
+                        ? <span className="player-card__tag" title="В тюрьме">🔒</span>
                         : null}
                       {getOutOfJailCards > 0
                         ? (
                           <span
                             className="player-card__tag"
-                            title={`Holds ${getOutOfJailCards} Get Out Of Jail Free card${getOutOfJailCards > 1 ? 's' : ''}`}
+                            title={`Карт освобождения из тюрьмы: ${getOutOfJailCards}`}
                           >
                             {getOutOfJailCards > 1 ? `🔑×${getOutOfJailCards}` : '🔑'}
                           </span>
@@ -59,9 +78,12 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
                   </div>
                   {isCurrent
                     ? (
-                      <span className="player-card__turn" title="Now playing">
+                      <span
+                        className={`player-card__turn${secsLeft !== null && secsLeft <= 5 ? ' player-card__timer--urgent' : secsLeft !== null && secsLeft <= 15 ? ' player-card__timer--warn' : ''}`}
+                        title="Сейчас ходит"
+                      >
                         <span className="player-card__turn-dot" />
-                        Turn
+                        {secsLeft !== null ? `Ход · ${secsLeft} с` : 'Ход'}
                       </span>
                     )
                     : null}
@@ -70,12 +92,12 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
             })}
           </ul>
         )
-        : 'Loading...'}
+        : 'Загрузка...'}
 
       {state.loaded && Object.keys(state.boardState.finishedPlayers).length > 0
         ? (
           <>
-            <h3 className="center__dashboard__title center__dashboard__title--sub">Bankrupt</h3>
+            <h3 className="center__dashboard__title center__dashboard__title--sub">Банкроты</h3>
             <ul className="player-list">
               {Object.keys(state.boardState.finishedPlayers).map((player) => {
                 const { name, color } = state.boardState.finishedPlayers[player];
@@ -90,7 +112,7 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
                     </span>
                     <div className="player-card__info">
                       <span className="player-card__name">{name}</span>
-                      <span className="player-card__balance">Bankrupt</span>
+                      <span className="player-card__balance">Банкрот</span>
                     </div>
                   </li>
                 );

@@ -9,10 +9,76 @@ import {
   buyProperty,
   resolveBookmakerBet,
 } from '../game';
-import { getRoom, getSocketPlayerId } from '../rooms';
+import { getRoom, getSocketPlayerId, type Room } from '../rooms';
 import type { AppServer, AppSocket } from './types';
 import { startTurnTimer, syncTurnTimer, startAccelerationTimer } from './auction';
-import type { TurnTimerSetting } from '@monopoly/shared';
+import { JAIL_TILE_INDEX, type TurnTimerSetting } from '@monopoly/shared';
+
+// Execute a server-authoritative dice roll for `playerId` (used both by socket 'roll dice'
+// and by automatic roll on turn timer expiration).
+export function executePlayerRoll(
+  io: AppServer,
+  room: Room,
+  playerId: string,
+  options?: { autoByTimer?: boolean },
+): boolean {
+  const { state } = room;
+  const player = state.players[playerId];
+  // Authority guards: game running, sender's turn, not already rolled, not blocked on pending action.
+  if (!player) return false;
+  if (!state.boardState.gameStarted || state.boardState.winner) return false;
+  if (state.boardState.currentPlayer.id !== playerId) return false;
+  if (state.boardState.currentPlayer.hasMoved) return false;
+  if (state.turnInfo.pendingBookmakerBet) return false;
+  if (state.turnInfo.pendingRentPayment) return false;
+  if (state.turnInfo.pendingRestAction) return false;
+  if (state.turnInfo.pendingLoanPayment) return false;
+  if (state.turnInfo.pendingDebtResolution) return false;
+
+  const dice = rollDice();
+  const diceResult = dice.dice1 + dice.dice2;
+
+  if (player.isJail) {
+    handleJailRoll(state, playerId, dice);
+    syncTurnTimer(io, room);
+    io.to(room.id).emit('update', state);
+    return true;
+  }
+
+  const isDouble = dice.dice1 === dice.dice2;
+  if (isDouble) {
+    const count = (state.turnInfo.consecutiveDoubles ?? 0) + 1;
+    if (count >= 3) {
+      state.boardState.diceValue = dice;
+      player.currentTile = JAIL_TILE_INDEX;
+      player.isJail = true;
+      player.jailRounds = 0;
+      state.turnInfo.pendingDoubleRoll = false;
+      delete state.turnInfo.consecutiveDoubles;
+      sendToLog(state, `${player.name} выбросил 3-й дубль подряд (${dice.dice1}+${dice.dice2}) и отправляется в тюрьму!`);
+      nextTurn(state);
+      syncTurnTimer(io, room);
+      io.to(room.id).emit('update', state);
+      return true;
+    }
+    state.turnInfo.consecutiveDoubles = count;
+    state.turnInfo.pendingDoubleRoll = true;
+  } else {
+    state.turnInfo.pendingDoubleRoll = false;
+  }
+
+  state.boardState.diceValue = dice;
+  state.boardState.currentPlayer.hasMoved = true;
+  sendToLog(
+    state,
+    `${player.name} выбросил ${diceResult}${isDouble ? ' (дубль!)' : ''}${options?.autoByTimer ? ' (авто-бросок)' : ''}!`,
+  );
+  movePlayer(state, playerId, diceResult);
+  resolveTile(state, playerId, diceResult);
+  syncTurnTimer(io, room);
+  io.to(room.id).emit('update', state);
+  return true;
+}
 
 export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
   // Set party turn timer duration (host-only).
@@ -42,7 +108,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
         room.turnDuration = dur;
         state.boardState.turnDuration = dur;
       }
-    } else if (typeof payload === 'string') {
+    } else if (typeof payload === 'string' && payload.trim() !== '') {
       try {
         const parsed: unknown = JSON.parse(payload);
         if (typeof parsed === 'object' && parsed !== null && 'turnDuration' in parsed) {
@@ -66,7 +132,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     state.boardState.accelerationTier = 0;
     state.boardState.currentRentTax = 0;
     state.boardState.roundCount = 0;
-    sendToLog(state, 'The Game has started!!! Good luck players!');
+    sendToLog(state, 'Игра началась! Удачи игрокам!');
     nextTurn(state);
     startTurnTimer(io, room);
     startAccelerationTimer(io, room);
@@ -78,59 +144,7 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
   socket.on('roll dice', () => {
     const room = getRoom(socket.data.roomId);
     if (!room) return;
-    const { state } = room;
-    const id = getSocketPlayerId(socket);
-    const player = state.players[id];
-    // Authority guards: game running, sender's turn, not already rolled, not blocked on pending action.
-    if (!player) return;
-    if (!state.boardState.gameStarted || state.boardState.winner) return;
-    if (state.boardState.currentPlayer.id !== id) return;
-    if (state.boardState.currentPlayer.hasMoved) return;
-    if (state.turnInfo.pendingBookmakerBet) return;
-    if (state.turnInfo.pendingRentPayment) return;
-    if (state.turnInfo.pendingRestAction) return;
-    if (state.turnInfo.pendingLoanPayment) return;
-    if (state.turnInfo.pendingDebtResolution) return;
-
-    const dice = rollDice();
-    const diceResult = dice.dice1 + dice.dice2;
-
-    if (player.isJail) {
-      handleJailRoll(state, id, dice);
-      syncTurnTimer(io, room);
-      io.to(room.id).emit('update', state);
-      return;
-    }
-
-    const isDouble = dice.dice1 === dice.dice2;
-    if (isDouble) {
-      const count = (state.turnInfo.consecutiveDoubles ?? 0) + 1;
-      if (count >= 3) {
-        state.boardState.diceValue = dice;
-        player.currentTile = 10;
-        player.isJail = true;
-        player.jailRounds = 0;
-        state.turnInfo.pendingDoubleRoll = false;
-        delete state.turnInfo.consecutiveDoubles;
-        sendToLog(state, `${player.name} выбросил 3-й дубль подряд (${dice.dice1}+${dice.dice2}) и отправляется в тюрьму!`);
-        nextTurn(state);
-        syncTurnTimer(io, room);
-        io.to(room.id).emit('update', state);
-        return;
-      }
-      state.turnInfo.consecutiveDoubles = count;
-      state.turnInfo.pendingDoubleRoll = true;
-    } else {
-      state.turnInfo.pendingDoubleRoll = false;
-    }
-
-    state.boardState.diceValue = dice;
-    state.boardState.currentPlayer.hasMoved = true;
-    sendToLog(state, `${player.name} rolled ${diceResult}${isDouble ? ' (дубль!)' : ''}!`);
-    movePlayer(state, id, diceResult);
-    resolveTile(state, id, diceResult);
-    syncTurnTimer(io, room);
-    io.to(room.id).emit('update', state);
+    executePlayerRoll(io, room, getSocketPlayerId(socket));
   });
 
   // Buy the property the player is standing on. Only the current player may buy,

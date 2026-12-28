@@ -311,6 +311,8 @@ export interface BoardState {
   restFund: number;
   // Current party turn duration in seconds (0 = off, 30, 60, 90, 120). Default is 90.
   turnDuration?: number;
+  // Unix timestamp (ms) when the current player's turn timer expires, or null when off/paused.
+  turnEndsAt?: number | null;
   // Stage 4C: Dynamic acceleration / deflation & global events.
   gameStartTime?: number;
   accelerationTier?: number;
