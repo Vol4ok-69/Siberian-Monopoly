@@ -20,7 +20,7 @@ interface BackOfCardProps {
 const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const [ownership, setOwnership] = useState<string | false>(false);
   const { state, playerId, socketFunctions } = useContext(stateContext);
-  const { handlePutOpenMarket, handleMakeOffer } = useContext(sellPromptContext);
+  const { handlePutOpenMarket } = useContext(sellPromptContext);
   const reduced = useReducedMotion() ?? false;
   const owned = state.boardState.ownedProps[id];
   const tile = tileState[id];
@@ -284,35 +284,29 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
             {owned.houses === 5 ? '🏢 Штаб-квартира' : `🏠 ${owned.houses} ${owned.houses === 1 ? 'филиал' : owned.houses < 5 ? 'филиала' : 'филиалов'}`}
           </p>
         ) : null}
-        {ownership ? (
-          ownership !== playerId ? (
-            <section className="tile-back__buttons">
-              <button type="button" onClick={e => { e.stopPropagation(); handleMakeOffer(id); }} className="tile-back__button">Предложить</button>
-            </section>
-          ) : (
-            <section className="tile-back__buttons">
-              {isBuildable && !isMortgaged ? (
-                <>
-                  <button type="button" disabled={!canBuild} title={buildTitle} onClick={e => { e.stopPropagation(); socketFunctions.buildHouse(id); }} className="tile-back__button">Филиал</button>
-                  <button type="button" disabled={!canSellHouse} title={sellHouseTitle} onClick={e => { e.stopPropagation(); socketFunctions.sellHouse(id); }} className="tile-back__button">Продать ф.</button>
-                </>
-              ) : null}
-              {isMortgaged ? (
-                <button type="button" disabled={!canUnmortgage} title={unmortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.unmortgageProperty(id); }} className="tile-back__button">Выкупить</button>
-              ) : (
-                <button type="button" disabled={!canMortgage} title={mortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.mortgageProperty(id); }} className="tile-back__button">Заложить</button>
-              )}
-              <button
-                type="button"
-                disabled={!canSellOnMarket}
-                title={canSellOnMarket ? 'Выставить на открытый рынок' : 'Сначала продайте все филиалы в отрасли'}
-                onClick={e => { e.stopPropagation(); handlePutOpenMarket(id); }}
-                className="tile-back__button"
-              >
-                Продать
-              </button>
-            </section>
-          )
+        {ownership && ownership === playerId ? (
+          <section className="tile-back__buttons">
+            {isBuildable && !isMortgaged ? (
+              <>
+                <button type="button" disabled={!canBuild} title={buildTitle} onClick={e => { e.stopPropagation(); socketFunctions.buildHouse(id); }} className="tile-back__button">Филиал</button>
+                <button type="button" disabled={!canSellHouse} title={sellHouseTitle} onClick={e => { e.stopPropagation(); socketFunctions.sellHouse(id); }} className="tile-back__button">Продать ф.</button>
+              </>
+            ) : null}
+            {isMortgaged ? (
+              <button type="button" disabled={!canUnmortgage} title={unmortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.unmortgageProperty(id); }} className="tile-back__button">Выкупить</button>
+            ) : (
+              <button type="button" disabled={!canMortgage} title={mortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.mortgageProperty(id); }} className="tile-back__button">Заложить</button>
+            )}
+            <button
+              type="button"
+              disabled={!canSellOnMarket}
+              title={canSellOnMarket ? 'Выставить на открытый рынок' : 'Сначала продайте все филиалы в отрасли'}
+              onClick={e => { e.stopPropagation(); handlePutOpenMarket(id); }}
+              className="tile-back__button"
+            >
+              Продать
+            </button>
+          </section>
         ) : null}
       </article>
     </motion.div>

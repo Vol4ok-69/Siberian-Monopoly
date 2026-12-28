@@ -1,10 +1,11 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   tileState,
   MAX_TRADE_OFFERS_PER_TURN,
   isPropertyTradable,
   type ActiveTrade,
   type GameState,
+  type TradeOfferDetails,
 } from '@monopoly/shared';
 import stateContext from '../../internal';
 import { formatMoney } from './format';
@@ -25,7 +26,7 @@ const getTradableTiles = (state: GameState, ownerId: string): number[] =>
     .sort((a, b) => a - b);
 
 export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanelProps) {
-  const { state, socketFunctions, playerId } = useContext(stateContext);
+  const { state, socketFunctions, socket, playerId } = useContext(stateContext);
   const isBuyoutMode = Boolean(buyoutTargetId);
   const [open, setOpen] = useState(isBuyoutMode);
   const [tab, setTab] = useState<TradeModalTab>('new');
@@ -36,6 +37,7 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
   const [requestedProps, setRequestedProps] = useState<number[]>([]);
   const [counterTradeId, setCounterTradeId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const seenIncomingKeysRef = useRef<Set<string>>(new Set());
 
   const activeTrades = Object.values(state.activeTrades ?? {});
   const hasCountered = activeTrades.some((t) => t.status === 'countered' && t.expiresAt);
@@ -45,6 +47,41 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
     const interval = setInterval(() => setNowMs(Date.now()), 500);
     return () => clearInterval(interval);
   }, [hasCountered]);
+
+  // Auto-open the modal on the "Активные сделки" tab when a new incoming trade or counter-offer arrives.
+  useEffect(() => {
+    if (isBuyoutMode || typeof playerId !== 'string') return undefined;
+    const onTradeRequested = (offer: TradeOfferDetails) => {
+      if (offer.responderId !== playerId) return;
+      const key = `${offer.id}:${offer.status}`;
+      if (!seenIncomingKeysRef.current.has(key)) {
+        seenIncomingKeysRef.current.add(key);
+        setTab('active');
+        setOpen(true);
+      }
+    };
+    socket.on('trade requested', onTradeRequested);
+    return () => {
+      socket.off('trade requested', onTradeRequested);
+    };
+  }, [socket, playerId, isBuyoutMode]);
+
+  useEffect(() => {
+    if (isBuyoutMode || typeof playerId !== 'string') return;
+    let shouldOpen = false;
+    for (const trade of Object.values(state.activeTrades ?? {})) {
+      if (trade.responderId !== playerId) continue;
+      const key = `${trade.id}:${trade.status}`;
+      if (!seenIncomingKeysRef.current.has(key)) {
+        seenIncomingKeysRef.current.add(key);
+        shouldOpen = true;
+      }
+    }
+    if (shouldOpen) {
+      setTab('active');
+      setOpen(true);
+    }
+  }, [state.activeTrades, playerId, isBuyoutMode]);
 
   const closeModal = () => {
     setOfferedMoney(0);

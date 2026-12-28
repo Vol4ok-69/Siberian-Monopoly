@@ -7,7 +7,6 @@ import PlayerList from './dashboard/PlayerList';
 import JailPanel from './dashboard/JailPanel';
 import BuyPrompt from './dashboard/BuyPrompt';
 import SellPrompts from './dashboard/SellPrompts';
-import IncomingOffers from './dashboard/IncomingOffers';
 import AuctionPanel from './dashboard/AuctionPanel';
 import BookmakerPrompt from './dashboard/BookmakerPrompt';
 import RestPanel from './dashboard/RestPanel';
@@ -61,7 +60,6 @@ export default function Dashboard() {
           <CreditPanel />
           <TradePanel />
           <SellPrompts />
-          <IncomingOffers />
           <AuctionPanel />
           <WinnerBanner />
           {state.loaded && !state.boardState.gameStarted ? (() => {

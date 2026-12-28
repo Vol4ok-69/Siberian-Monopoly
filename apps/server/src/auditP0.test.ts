@@ -216,20 +216,9 @@ describe('Audit P0: Socket.IO trading validation, chat escaping, and debt grace 
     c1.emit('put on open market', { tileID: 1, price: Number.NaN });
     // Property in color group with houses should not be listed
     c1.emit('put on open market', { tileID: 1, price: 100 });
-    // Negative price in accept offer should NOT transfer money
-    const p1Before = room.state.players[p1Id].accountBalance;
-    const p2Before = room.state.players[p2Id].accountBalance;
-    c1.emit('accept offer', {
-      playerId: p2Id,
-      tileID: 1,
-      price: -500,
-      tileName: 'Test',
-    });
     await wait(80);
 
     expect(Object.keys(room.state.boardState.openMarket)).toHaveLength(0);
-    expect(room.state.players[p1Id].accountBalance).toBe(p1Before);
-    expect(room.state.players[p2Id].accountBalance).toBe(p2Before);
 
     c1.disconnect();
     c2.disconnect();

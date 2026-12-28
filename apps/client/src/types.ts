@@ -3,8 +3,6 @@ import type { Socket } from 'socket.io-client';
 import type {
   GameState,
   SaleInfo,
-  OfferInfo,
-  Offer,
   LoanTerm,
   RestActionPayload,
   CreateTradeOfferPayload,
@@ -26,9 +24,6 @@ export interface SocketFunctions {
   sendWhisper: (payload: SendWhisperPayload) => void;
   setTurnTimer: (duration: TurnTimerSetting) => void;
   putOpenMarket: (saleInfo: SaleInfo) => void;
-  makeOffer: (offerInfo: OfferInfo) => void;
-  acceptOffer: (offer: Offer) => void;
-  declineOffer: (offer: Offer) => void;
   makeSale: (item: string) => void;
   startGame: () => void;
   removeSale: (item: string) => void;
@@ -69,9 +64,6 @@ export interface SalePrompt {
 
 export interface SellPromptContextValue {
   handlePutOpenMarket: (tileID: number) => void;
-  handleMakeOffer: (tileID: number) => void;
   openSale: SalePrompt | false;
   setOpenSale: Dispatch<SetStateAction<SalePrompt | false>>;
-  privateSale: SalePrompt | false;
-  setPrivateSale: Dispatch<SetStateAction<SalePrompt | false>>;
 }

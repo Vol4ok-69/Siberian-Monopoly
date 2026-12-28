@@ -5,10 +5,6 @@
 import type {
   GameState,
   SaleInfo,
-  OfferInfo,
-  OfferOnProp,
-  OfferResult,
-  Offer,
   TurnTimerSetting,
   LoanTerm,
   ActiveTrade,
@@ -68,9 +64,6 @@ export interface TradeResolutionDetails {
 
 export interface ServerToClientEvents {
   update: (state: GameState) => void;
-  'offer on prop': (info: OfferOnProp) => void;
-  'offer declined': (info: OfferResult) => void;
-  'offer accepted': (info: OfferResult) => void;
   'trade requested': (offer: TradeOfferDetails) => void;
   'trade resolved': (result: TradeResolutionDetails) => void;
   'session assigned': (payload: SessionAssignedPayload) => void;
@@ -106,9 +99,6 @@ export interface ClientToServerEvents {
   'roll dice': () => void;
   'buy property': (payload: boolean) => void;
   'put on open market': (saleInfo: SaleInfo) => void;
-  'make offer': (offerInfo: OfferInfo) => void;
-  'accept offer': (offer: Offer) => void;
-  'decline offer': (offer: Offer) => void;
   'make sale': (item: string) => void;
   'remove sale': (item: string) => void;
   // Building / mortgaging (property owner only).

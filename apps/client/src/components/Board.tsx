@@ -48,7 +48,6 @@ function Board() {
 
   const tiles = tileState;
   const [openSale, setOpenSale] = useState<SalePrompt | false>(false);
-  const [privateSale, setPrivateSale] = useState<SalePrompt | false>(false);
 
   // Unflip any open card when the user clicks anywhere that isn't a tile or the
   // flipped card itself (e.g. the centre panel, dashboard, log).
@@ -71,18 +70,11 @@ function Board() {
     if (typeof playerId === 'string') setOpenSale({ tileID, playerId });
   };
 
-  const handleMakeOffer = (tileID: number) => {
-    if (typeof playerId === 'string') setPrivateSale({ tileID, playerId });
-  };
-
   return (
     <sellPromptContext.Provider value={{
       handlePutOpenMarket,
-      handleMakeOffer,
       openSale,
       setOpenSale,
-      setPrivateSale,
-      privateSale,
     }}
     >
       <cardFlipContext.Provider value={{ cardsBack, dispatch }}>
