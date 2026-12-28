@@ -267,11 +267,23 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
         ) : null}
         {tile.price ? (
           <div className="tile-back__owner-status" style={{ fontSize: '1.12vmin', margin: '0.15vmin 0', fontWeight: 600 }}>
-            {ownership ? (
-              <span style={{ color: state.boardState.ownedProps[id]?.color ?? '#222' }}>
-                {`Владелец: ${state.players[ownership]?.name ?? 'Игрок'}`}
-              </span>
-            ) : (
+            {ownership ? (() => {
+              const ownerColor = state.boardState.ownedProps[id]?.color ?? '#222';
+              return (
+                <span
+                  className="tile-back__owner-pill"
+                  style={{
+                    backgroundColor: `color-mix(in srgb, ${ownerColor} 20%, #ffffff)`,
+                    borderBottom: `3px solid ${ownerColor}`,
+                  }}
+                >
+                  <span className="tile-back__owner-dot" style={{ backgroundColor: ownerColor }} />
+                  <span className="tile-back__owner-name">
+                    {`Владелец: ${state.players[ownership]?.name ?? 'Игрок'}`}
+                  </span>
+                </span>
+              );
+            })() : (
               <span style={{ color: '#2e7d32' }}>Свободна</span>
             )}
           </div>

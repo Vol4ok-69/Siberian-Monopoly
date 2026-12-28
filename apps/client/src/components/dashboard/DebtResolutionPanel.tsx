@@ -3,6 +3,8 @@ import { MAX_DEBT_BUYOUT_OFFERS } from '@monopoly/shared';
 import stateContext from '../../internal';
 import { formatMoney } from './format';
 import TradePanel from './TradePanel';
+import '../style/GuideModal.css';
+import '../style/ModalPanels.css';
 
 export default function DebtResolutionPanel() {
   const { state, socketFunctions, playerId } = useContext(stateContext);
@@ -29,60 +31,63 @@ export default function DebtResolutionPanel() {
     && debt.buyoutOffersUsed < MAX_DEBT_BUYOUT_OFFERS;
 
   return (
-    <div
-      style={{
-        marginTop: '6px',
-        padding: '8px',
-        border: '2px solid #d32f2f',
-        borderRadius: '6px',
-        background: '#ffebee',
-        color: '#b71c1c',
-        fontSize: '12px',
-        textAlign: 'left',
-      }}
-    >
-      <p style={{ margin: '0 0 4px 0', fontWeight: 'bold' }}>
-        {`Урегулирование долга: ${debtor?.name ?? debt.debtorId} → ${creditorLabel} (${formatMoney(debt.amount)})`}
-      </p>
+    <div className="guide-item" style={{ borderColor: '#e5b3b3', background: '#fff5f5', marginTop: '6px' }}>
+      <div className="guide-item__head">
+        <span className="guide-item__title" style={{ color: '#b71c1c' }}>
+          {`Долг: ${debtor?.name ?? debt.debtorId} → ${creditorLabel}`}
+        </span>
+        <span className="guide-badge guide-badge--danger">{formatMoney(debt.amount)}</span>
+      </div>
+
       {isDebtor && debtor ? (
         <>
-          <p style={{ margin: '0 0 6px 0' }}>
+          <p className="guide-item__text">
             {`Ваш баланс: ${formatMoney(debtor.accountBalance)}. Продайте филиалы, заложите компании или возьмите кредит.`}
           </p>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+          <div className="modal-actions" style={{ marginTop: '8px' }}>
             <button
               type="button"
-              className="button__purchase--yes"
+              className="modal-btn-primary"
               disabled={!canPay}
               onClick={() => socketFunctions.payDebt()}
             >
-              {`Оплатить долг (${formatMoney(debt.amount)})`}
+              {`Оплатить (${formatMoney(debt.amount)})`}
             </button>
             {canBuyout ? (
               <button
                 type="button"
+                className="modal-btn-secondary"
                 onClick={() => setShowBuyout((prev) => !prev)}
               >
-                {`Предложить откуп имуществом (${MAX_DEBT_BUYOUT_OFFERS - debt.buyoutOffersUsed}/${MAX_DEBT_BUYOUT_OFFERS})`}
+                {`Откуп (${MAX_DEBT_BUYOUT_OFFERS - debt.buyoutOffersUsed}/${MAX_DEBT_BUYOUT_OFFERS})`}
               </button>
             ) : null}
             {!confirmBankrupt ? (
-              <button type="button" onClick={() => setConfirmBankrupt(true)}>
-                Объявить банкротство
+              <button
+                type="button"
+                className="modal-btn-danger"
+                onClick={() => setConfirmBankrupt(true)}
+              >
+                Банкротство
               </button>
             ) : (
               <>
                 <button
                   type="button"
-                  style={{ background: '#d32f2f', color: '#fff', border: 'none', padding: '4px 8px', borderRadius: '4px' }}
+                  className="modal-btn-danger"
+                  style={{ background: '#b71c1c', color: '#fff', borderColor: '#b71c1c' }}
                   onClick={() => {
                     setConfirmBankrupt(false);
                     socketFunctions.declareBankruptcy();
                   }}
                 >
-                  Подтвердить банкротство
+                  Подтвердить
                 </button>
-                <button type="button" onClick={() => setConfirmBankrupt(false)}>
+                <button
+                  type="button"
+                  className="modal-btn-secondary"
+                  onClick={() => setConfirmBankrupt(false)}
+                >
                   Отмена
                 </button>
               </>
@@ -96,9 +101,7 @@ export default function DebtResolutionPanel() {
           ) : null}
         </>
       ) : (
-        <p style={{ margin: 0 }}>
-          Ожидание погашения долга...
-        </p>
+        <p className="guide-item__text">Ожидание погашения долга...</p>
       )}
     </div>
   );

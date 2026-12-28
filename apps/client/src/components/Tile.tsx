@@ -66,13 +66,18 @@ function Tile({ id, position, tile: propsTile }: TileProps) {
     const isCompany = typeof tile.price === 'number';
 
     return (
-      <article role="presentation" onClick={handleCardClick} className={`Tile tile${id} ${position}`} id={String(id)}>
+      <article
+        role="presentation"
+        onClick={handleCardClick}
+        className={`Tile tile${id} ${position}${owned ? ' tile--owned' : ''}${owned?.mortgaged ? ' tile--mortgaged' : ''}`}
+        id={String(id)}
+        style={owned ? ({ '--owner-color': owned.color } as CSSProperties) : undefined}
+      >
         {owned
           ? (
             <div
-              className="tile__owner-frame"
+              className={`tile__owner-frame${owned.mortgaged ? ' tile__owner-frame--mortgaged' : ''}`}
               title={`Владелец: ${state.players[owned.id]?.name ?? 'Игрок'}`}
-              style={{ '--owner-color': owned.color } as CSSProperties}
             />
           )
           : null}

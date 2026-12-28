@@ -27,18 +27,28 @@
   background: #ffffff;
 }
 
-/* Ownership marker: a thin ring in the owner's colour plus a soft inner glow
-   that diffuses toward the tile centre, so ownership reads at a glance without a
-   harsh outline. Sits below the player tokens (z-index 2) so it never covers a
-   token. The colour comes in via the inline `--owner-color` custom property. */
+.tile--owned {
+  background-color: color-mix(in srgb, var(--owner-color) 16%, #ffffff);
+}
+
+.tile--mortgaged {
+  background-color: color-mix(in srgb, var(--owner-color) 8%, #f4f4f4);
+  opacity: 0.78;
+}
+
+/* Ownership marker: clear inner border + corner dot so even light colours
+   (e.g. yellow) stand out cleanly on the white tile background. */
 .tile__owner-frame {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  box-shadow:
-    inset 0 0 0 0.28vmin var(--owner-color),
-    inset 0 0 1.4vmin -0.15vmin var(--owner-color);
+  box-shadow: inset 0 0 0 3px var(--owner-color);
+}
+
+.tile__owner-frame--mortgaged {
+  border: 2px dashed var(--owner-color);
+  box-shadow: none;
 }
 
 .Tile:hover {

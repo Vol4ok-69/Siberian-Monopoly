@@ -214,3 +214,26 @@
   font-size: 1.15vmin;
   text-align: center;
 }
+
+.tile-back__owner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45vmin;
+  padding: 0.2vmin 0.6vmin;
+  border-radius: 0.4vmin;
+  color: #1c2b2b;
+}
+
+.tile-back__owner-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.tile-back__owner-name {
+  color: #1c2b2b;
+  font-weight: 700;
+}

@@ -1,5 +1,7 @@
 import { useContext } from 'react';
 import stateContext from '../../internal';
+import '../style/GuideModal.css';
+import '../style/ModalPanels.css';
 
 // Shown to the current player while they're in jail on their own turn: pay bail
 // or spend a Get Out Of Jail Free card (they can still roll for a double too).
@@ -18,29 +20,30 @@ export default function JailPanel() {
     || Boolean(state.turnInfo.pendingDebtResolution);
 
   return (
-    <section className="jail-panel">
-      <h3 className="jail-panel__title">Вы в тюрьме</h3>
-      <p className="jail-panel__hint">Выбросьте дубль или выберите действие:</p>
-      <div className="jail-panel__actions">
+    <section className="guide-item" style={{ marginTop: '6px' }}>
+      <div className="guide-item__head">
+        <span className="guide-item__title">Вы в тюрьме</span>
+        <span className="guide-badge guide-badge--warn">Залог $50</span>
+      </div>
+      <p className="guide-item__text">Выбросьте дубль или выберите действие:</p>
+      <div className="modal-actions" style={{ marginTop: '8px' }}>
         <button
-          className="button__purchase--yes"
+          className="modal-btn-primary"
           type="button"
           disabled={bailBlocked}
           onClick={() => socketFunctions.payBail()}
         >
           Заплатить залог $50
         </button>
-        {myPlayer.getOutOfJailCards > 0
-          ? (
-            <button
-              className="button__purchase--yes"
-              type="button"
-              onClick={() => socketFunctions.useJailCard()}
-            >
-              {`Использовать карту выхода (${myPlayer.getOutOfJailCards})`}
-            </button>
-          )
-          : null}
+        {myPlayer.getOutOfJailCards > 0 ? (
+          <button
+            className="modal-btn-secondary"
+            type="button"
+            onClick={() => socketFunctions.useJailCard()}
+          >
+            {`Карта выхода (${myPlayer.getOutOfJailCards})`}
+          </button>
+        ) : null}
       </div>
     </section>
   );

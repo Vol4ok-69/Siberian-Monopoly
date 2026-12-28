@@ -2,6 +2,8 @@ import { useContext } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import stateContext from '../../internal';
 import { useModalMotion } from './useModalMotion';
+import '../style/GuideModal.css';
+import '../style/ModalPanels.css';
 
 // Game-over modal announcing the last player standing, tinted with their colour.
 export default function WinnerBanner() {
@@ -10,21 +12,32 @@ export default function WinnerBanner() {
 
   return (
     <AnimatePresence>
-      {state.loaded && state.boardState.winner
-        ? (
-          <motion.div key="winner-modal" className="modal__overlay" {...backdropMotion}>
-            <motion.div className="modal__card" {...modalMotion}>
-              <h2 className="open-market__sell-toast__title">🏆 Game over!</h2>
-              <h3
-                className="open-market__sell-toast__title"
-                style={{ color: state.boardState.winner.color }}
-              >
-                {`${state.boardState.winner.name} wins!`}
-              </h3>
-            </motion.div>
+      {state.loaded && state.boardState.winner ? (
+        <motion.div key="winner-modal" className="guide-backdrop" {...backdropMotion}>
+          <motion.div
+            className="guide-modal modal-panel--compact"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Игра окончена"
+            {...modalMotion}
+          >
+            <div className="guide-header">
+              <h2 className="guide-header__title">🏆 Игра окончена!</h2>
+            </div>
+            <div className="guide-body" style={{ textAlign: 'center' }}>
+              <div className="guide-item">
+                <p className="guide-item__text">Победитель партии</p>
+                <p
+                  className="guide-header__title"
+                  style={{ color: state.boardState.winner.color, fontSize: '24px', marginTop: '6px' }}
+                >
+                  {state.boardState.winner.name}
+                </p>
+              </div>
+            </div>
           </motion.div>
-        )
-        : null}
+        </motion.div>
+      ) : null}
     </AnimatePresence>
   );
 }

@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { tileState } from '@monopoly/shared';
 import stateContext from '../../internal';
 import { useModalMotion } from './useModalMotion';
+import '../style/GuideModal.css';
+import '../style/ModalPanels.css';
 
 // Offered to the current player when they land on an unowned property: buy it at
 // list price, or send it to auction. `tokenArrived` lets Dashboard hold the
@@ -17,31 +19,57 @@ export default function BuyPrompt({ tokenArrived }: { tokenArrived: boolean }) {
     && state.turnInfo.canBuyProp
     && tokenArrived;
 
+  const tile = myPlayer ? tileState[myPlayer.currentTile] : undefined;
+
   return (
     <AnimatePresence>
-      {show
-        ? (
-          <motion.div key="buy-modal" className="modal__overlay" {...backdropMotion}>
-            <motion.div className="modal__card" {...modalMotion}>
-              {myPlayer && tileState[myPlayer.currentTile]
-                ? (
-                  <h3 className="open-market__sell-toast__title">
-                    {`Купить ${tileState[myPlayer.currentTile].streetName} за $${tileState[myPlayer.currentTile].price}?`}
-                  </h3>
-                )
-                : <h3 className="open-market__sell-toast__title">Купить эту собственность?</h3>}
-              <section className="center__dashboard__button__purchase">
-                <button className="button__purchase--yes" type="button" onClick={() => socketFunctions.buyProperty()}>
+      {show ? (
+        <motion.div key="buy-modal" className="guide-backdrop" {...backdropMotion}>
+          <motion.div
+            className="guide-modal modal-panel--compact"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Покупка компании"
+            {...modalMotion}
+          >
+            <div className="guide-header">
+              <h2 className="guide-header__title">
+                {tile ? tile.streetName : 'Покупка компании'}
+              </h2>
+              {tile && typeof tile.price === 'number' ? (
+                <span className="guide-badge guide-badge--good">{`$${tile.price}`}</span>
+              ) : null}
+            </div>
+
+            <div className="guide-body">
+              <div className="guide-item">
+                <p className="guide-item__text">
+                  {tile
+                    ? `Купить «${tile.streetName}» за $${tile.price} или отправить компанию на аукцион?`
+                    : 'Купить эту компанию или отправить её на аукцион?'}
+                </p>
+              </div>
+
+              <div className="modal-actions">
+                <button
+                  className="modal-btn-primary"
+                  type="button"
+                  onClick={() => socketFunctions.buyProperty()}
+                >
                   Купить
                 </button>
-                <button className="button__purchase--no" type="button" onClick={() => socketFunctions.declineProperty()}>
+                <button
+                  className="modal-btn-danger"
+                  type="button"
+                  onClick={() => socketFunctions.declineProperty()}
+                >
                   На аукцион
                 </button>
-              </section>
-            </motion.div>
+              </div>
+            </div>
           </motion.div>
-        )
-        : null}
+        </motion.div>
+      ) : null}
     </AnimatePresence>
   );
 }

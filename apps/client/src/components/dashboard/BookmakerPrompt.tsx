@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { tileState, colorGroups, calculateBookmakerBet } from '@monopoly/shared';
 import stateContext from '../../internal';
 import { useModalMotion } from './useModalMotion';
+import '../style/GuideModal.css';
+import '../style/ModalPanels.css';
 
 export default function BookmakerPrompt() {
   const { state, socketFunctions, playerId } = useContext(stateContext);
@@ -28,45 +30,53 @@ export default function BookmakerPrompt() {
 
   return (
     <AnimatePresence>
-      <motion.div key="bookmaker-modal" className="modal__overlay" {...backdropMotion}>
-        <motion.div className="modal__card" {...modalMotion}>
-          <h3 className="open-market__sell-toast__title">
-            {`Обязательная ставка: ${tile?.streetName ?? 'Букмекер'}`}
-          </h3>
-          <p style={{ margin: '8px 0', fontSize: '14px', color: '#555' }}>
-            {`Размер обязательной ставки: $${betAmount}. Выигрыш: $${betAmount * 2}.`}
-          </p>
-          <p style={{ margin: '8px 0', fontSize: '14px' }}>
-            Выберите прогнозируемую сумму двух кубиков (2–12):
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'center', margin: '12px 0' }}>
-            {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((num) => (
-              <button
-                key={num}
-                type="button"
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '4px',
-                  border: selectedSum === num ? '2px solid #2196f3' : '1px solid #ccc',
-                  background: selectedSum === num ? '#e3f2fd' : '#fff',
-                  cursor: 'pointer',
-                  fontWeight: selectedSum === num ? 'bold' : 'normal',
-                }}
-                onClick={() => setSelectedSum(num)}
-              >
-                {num}
-              </button>
-            ))}
+      <motion.div key="bookmaker-modal" className="guide-backdrop" {...backdropMotion}>
+        <motion.div
+          className="guide-modal modal-panel--compact"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Обязательная ставка у букмекера"
+          {...modalMotion}
+        >
+          <div className="guide-header">
+            <h2 className="guide-header__title">
+              {`Ставка: ${tile?.streetName ?? 'Букмекер'}`}
+            </h2>
+            <span className="guide-badge guide-badge--warn">{`$${betAmount}`}</span>
           </div>
-          <section className="center__dashboard__button__purchase">
-            <button
-              className="button__purchase--yes"
-              type="button"
-              onClick={() => socketFunctions.placeBookmakerBet(selectedSum)}
-            >
-              {`Поставить на ${selectedSum}`}
-            </button>
-          </section>
+
+          <div className="guide-body">
+            <div className="guide-item">
+              <p className="guide-item__text">
+                {`Обязательная ставка: $${betAmount}. При точном попадании выигрыш составит $${betAmount * 2}.`}
+              </p>
+              <p className="guide-item__text" style={{ marginTop: '8px', fontWeight: 600 }}>
+                Выберите прогнозируемую сумму двух кубиков (2–12):
+              </p>
+              <div className="guide-filter-group" style={{ marginTop: '8px' }}>
+                {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    className={`guide-chip${selectedSum === num ? ' guide-chip--active' : ''}`}
+                    onClick={() => setSelectedSum(num)}
+                  >
+                    {num}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="modal-actions">
+              <button
+                className="modal-btn-primary"
+                type="button"
+                onClick={() => socketFunctions.placeBookmakerBet(selectedSum)}
+              >
+                {`Поставить на ${selectedSum}`}
+              </button>
+            </div>
+          </div>
         </motion.div>
       </motion.div>
     </AnimatePresence>

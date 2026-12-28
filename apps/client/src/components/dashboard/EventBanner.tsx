@@ -2,6 +2,8 @@ import { useContext, useState } from 'react';
 import { ACCELERATION_TIERS } from '@monopoly/shared';
 import stateContext from '../../internal';
 import { formatMoney } from './format';
+import '../style/GuideModal.css';
+import '../style/ModalPanels.css';
 
 export default function EventBanner() {
   const { state, socketFunctions, playerId } = useContext(stateContext);
@@ -16,66 +18,56 @@ export default function EventBanner() {
 
   if (tierIdx === 0 && !activeEvent) return null;
 
+  const collected = activeEvent?.cyberattackCollected ?? 0;
+  const target = activeEvent?.cyberattackTarget ?? 300;
+  const pct = Math.min(100, Math.round((collected / Math.max(1, target)) * 100));
+
   return (
-    <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', textAlign: 'left' }}>
+    <div className="guide-list" style={{ marginTop: '6px' }}>
       {tierIdx > 0 ? (
-        <div
-          style={{
-            padding: '5px 8px',
-            borderRadius: '6px',
-            border: '1px solid #f57c00',
-            background: '#fff3e0',
-            color: '#e65100',
-          }}
-        >
-          <strong>{`Ускорение (ступень ${tierIdx}):`}</strong>{' '}
-          {`налог на аренду ${Math.round(tierCfg.rentTax * 100)}%, проход «Старта» ${formatMoney(tierCfg.passStart)}, точный «Старт» ${formatMoney(tierCfg.exactStart)}`}
+        <div className="guide-item" style={{ borderColor: '#ffe0b2', background: '#fff8ee' }}>
+          <div className="guide-item__head">
+            <span className="guide-item__title">{`Ускорение (ступень ${tierIdx})`}</span>
+            <span className="guide-badge guide-badge--warn">{`Налог ${Math.round(tierCfg.rentTax * 100)}%`}</span>
+          </div>
+          <p className="guide-item__text">
+            {`Проход «Старта»: ${formatMoney(tierCfg.passStart)}, точный «Старт»: ${formatMoney(tierCfg.exactStart)}`}
+          </p>
         </div>
       ) : null}
 
       {activeEvent ? (
-        <div
-          style={{
-            padding: '6px 8px',
-            borderRadius: '6px',
-            border: '1px solid #7b1fa2',
-            background: '#f3e5f5',
-            color: '#4a148c',
-          }}
-        >
-          <p style={{ margin: '0 0 2px 0' }}>
-            <strong>{activeEvent.title}</strong>
-            {` (осталось раундов: ${activeEvent.remainingRounds})`}
-          </p>
-          <p style={{ margin: 0 }}>{activeEvent.description}</p>
+        <div className="guide-item guide-item--active">
+          <div className="guide-item__head">
+            <span className="guide-item__title">{activeEvent.title}</span>
+            <span className="guide-badge guide-badge--purple">{`${activeEvent.remainingRounds} р.`}</span>
+          </div>
+          <p className="guide-item__text">{activeEvent.description}</p>
 
           {activeEvent.type === 'cyberattack' ? (
-            <div style={{ marginTop: '6px' }}>
-              <div style={{ marginBottom: '4px' }}>
-                {`Собрано: ${formatMoney(activeEvent.cyberattackCollected ?? 0)} / ${formatMoney(activeEvent.cyberattackTarget ?? 300)}`}
+            <>
+              <div className="guide-badges">
+                <span className="guide-badge guide-badge--purple">
+                  {`Собрано: ${formatMoney(collected)} / ${formatMoney(target)}`}
+                </span>
               </div>
-              <div style={{ width: '100%', height: '6px', background: '#e1bee7', borderRadius: '3px', overflow: 'hidden', marginBottom: '6px' }}>
-                <div
-                  style={{
-                    width: `${Math.min(100, Math.round(((activeEvent.cyberattackCollected ?? 0) / (activeEvent.cyberattackTarget ?? 300)) * 100))}%`,
-                    height: '100%',
-                    background: '#7b1fa2',
-                  }}
-                />
+              <div className="guide-progress">
+                <div className="guide-progress__fill" style={{ width: `${pct}%` }} />
               </div>
               {typeof playerId === 'string' && state.players[playerId] ? (
-                <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                <div className="modal-actions" style={{ marginTop: '8px', alignItems: 'center' }}>
                   <input
                     type="number"
+                    className="trade-input"
                     min={1}
-                    max={Math.max(1, Math.min(myBalance, (activeEvent.cyberattackTarget ?? 300) - (activeEvent.cyberattackCollected ?? 0)))}
+                    max={Math.max(1, Math.min(myBalance, target - collected))}
                     value={contribution}
                     onChange={(e) => setContribution(Math.max(1, Number(e.target.value)))}
-                    style={{ width: '70px' }}
+                    style={{ width: '90px', marginTop: 0 }}
                   />
                   <button
                     type="button"
-                    className="button__purchase--yes"
+                    className="modal-btn-primary"
                     disabled={myBalance <= 0 || contribution <= 0}
                     onClick={() => socketFunctions.cyberattackContribute(contribution)}
                   >
@@ -83,7 +75,7 @@ export default function EventBanner() {
                   </button>
                 </div>
               ) : null}
-            </div>
+            </>
           ) : null}
         </div>
       ) : null}
