@@ -85,15 +85,20 @@ export default function Log() {
         {!state.loaded ? (
           <p>Загрузка...</p>
         ) : tab === 'log' ? (
-          state.boardState.logs.map((e, i) => (
-            <motion.p
-              key={i}
-              initial={reduced ? false : { opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
-              dangerouslySetInnerHTML={{ __html: e }}
-            />
-          ))
+          state.boardState.logs.map((e, i) => {
+            const isHighlight = e.includes('обанкротился') || e.includes('объявил банкротство') || e.includes('победил в игре');
+            return (
+              <motion.p
+                key={i}
+                initial={reduced ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, ease: 'easeOut' }}
+                className={isHighlight ? 'bankrupt-message' : undefined}
+              >
+                {e}
+              </motion.p>
+            );
+          })
         ) : mergedChat.length === 0 ? (
           <p className="center__chat--empty">Сообщений пока нет</p>
         ) : (

@@ -80,8 +80,10 @@ export const rollRareTraitForTile = (
   const owned = state.boardState.ownedProps[tileIndex];
   const tile = tileState[tileIndex];
   if (!owned || !tile) return { triggered: false };
-  // Rare traits trigger ONLY for guests on active, unmortgaged, unsealed, non-cyberattacked tiles.
+  // Rare traits trigger ONLY for guests on active, unmortgaged, unsealed, non-cyberattacked tiles
+  // whose owner is not in jail.
   if (owned.id === playerId) return { triggered: false };
+  if (state.players[owned.id]?.isJail) return { triggered: false };
   if (owned.mortgaged) return { triggered: false };
   if (isPropertySealed(state, tileIndex)) return { triggered: false };
   if (isCyberattackedIndustry(state, tileIndex)) return { triggered: false };
@@ -119,8 +121,11 @@ export const rollRareTraitForTile = (
     case 'pink': // Соцсети
       sendToLog(state, `${playerName} получил «Теневой бан» в ${tile.streetName} — аренда не платится, пропуск следующего хода.`);
       return { triggered: true, kind: 'social_shadow_ban' };
-    case 'orange': { // Пивоварни (15%)
-      const targetTile = rng?.randomTile ? rng.randomTile() : Math.floor(Math.random() * 40);
+    case 'orange': { // Пивоварни (15%) — exclude current tile so teleport always moves elsewhere.
+      let targetTile = rng?.randomTile ? rng.randomTile() : Math.floor(Math.random() * 40);
+      if (targetTile === tileIndex) {
+        targetTile = (tileIndex + 1) % 40;
+      }
       sendToLog(state, `${playerName} поймал «Пьяный угар» в ${tile.streetName} — телепорт на клетку #${targetTile + 1}!`);
       return { triggered: true, kind: 'brewery_teleport', targetTile };
     }

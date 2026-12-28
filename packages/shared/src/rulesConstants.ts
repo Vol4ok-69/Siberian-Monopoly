@@ -2,8 +2,6 @@ import tileState, { colorGroups } from './tileState';
 import type { GameState, LoanTerm } from './types';
 
 // ---- Unmortgage (60% of nominal price: 50% mortgage + 10% bank commission) ----
-export const UNMORTGAGE_RATE = 0.6;
-
 export const calculateUnmortgageCost = (price: number): number =>
   Math.ceil((price * 60) / 100);
 

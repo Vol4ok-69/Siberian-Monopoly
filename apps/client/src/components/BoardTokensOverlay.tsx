@@ -103,9 +103,9 @@ export default function BoardTokensOverlay({ boardRef }: BoardTokensOverlayProps
   }, [boardRef]);
 
   const tokenSize = useMemo(() => {
-    const minSide = Math.min(window.innerWidth || boardSize.width, window.innerHeight || boardSize.height);
+    const minSide = Math.min(boardSize.width, boardSize.height);
     if (minSide <= 0) return 22;
-    return Math.max(16, Math.min(34, minSide * 0.025));
+    return Math.max(16, Math.min(34, minSide * 0.032));
   }, [boardSize.width, boardSize.height]);
 
   const groupedByTile = useMemo(() => {

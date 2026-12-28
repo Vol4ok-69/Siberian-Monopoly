@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { tileState, colorGroups, calculateBookmakerBet } from '@monopoly/shared';
 import stateContext from '../../internal';
@@ -6,20 +6,25 @@ import { useModalMotion } from './useModalMotion';
 import '../style/GuideModal.css';
 import '../style/ModalPanels.css';
 
-export default function BookmakerPrompt() {
+export default function BookmakerPrompt({ tokensSettled = true }: { tokensSettled?: boolean }) {
   const { state, socketFunctions, playerId } = useContext(stateContext);
   const { backdropMotion, modalMotion } = useModalMotion();
   const [selectedSum, setSelectedSum] = useState<number>(7);
+  const [submitting, setSubmitting] = useState(false);
 
   const myPlayer = typeof playerId === 'string' ? state.players[playerId] : undefined;
   const show = state.loaded
     && state.boardState.currentPlayer.id === playerId
     && Boolean(state.turnInfo.pendingBookmakerBet)
-    && !state.turnInfo.pendingDebtResolution;
+    && !state.turnInfo.pendingDebtResolution
+    && tokensSettled
+    && Boolean(myPlayer);
 
-  if (!show || !myPlayer) return null;
+  useEffect(() => {
+    setSubmitting(false);
+  }, [show, state.turnInfo.pendingBookmakerBet, state.turnInfo.pendingDebtResolution]);
 
-  const currentTile = myPlayer.currentTile;
+  const currentTile = myPlayer?.currentTile ?? 0;
   const tile = tileState[currentTile];
   const owned = state.boardState.ownedProps[currentTile];
   const group = tile?.color ? colorGroups[tile.color] : undefined;
@@ -30,55 +35,62 @@ export default function BookmakerPrompt() {
 
   return (
     <AnimatePresence>
-      <motion.div key="bookmaker-modal" className="guide-backdrop" {...backdropMotion}>
-        <motion.div
-          className="guide-modal modal-panel--compact"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Обязательная ставка у букмекера"
-          {...modalMotion}
-        >
-          <div className="guide-header">
-            <h2 className="guide-header__title">
-              {`Ставка: ${tile?.streetName ?? 'Букмекер'}`}
-            </h2>
-            <span className="guide-badge guide-badge--warn">{`$${betAmount}`}</span>
-          </div>
+      {show ? (
+        <motion.div key="bookmaker-modal" className="guide-backdrop" {...backdropMotion}>
+          <motion.div
+            className="guide-modal modal-panel--compact"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Обязательная ставка у букмекера"
+            {...modalMotion}
+          >
+            <div className="guide-header">
+              <h2 className="guide-header__title">
+                {`Ставка: ${tile?.streetName ?? 'Букмекер'}`}
+              </h2>
+              <span className="guide-badge guide-badge--warn">{`$${betAmount}`}</span>
+            </div>
 
-          <div className="guide-body">
-            <div className="guide-item">
-              <p className="guide-item__text">
-                {`Обязательная ставка: $${betAmount}. При точном попадании выигрыш составит $${betAmount * 2}.`}
-              </p>
-              <p className="guide-item__text" style={{ marginTop: '8px', fontWeight: 600 }}>
-                Выберите прогнозируемую сумму двух кубиков (2–12):
-              </p>
-              <div className="guide-filter-group" style={{ marginTop: '8px' }}>
-                {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    className={`guide-chip${selectedSum === num ? ' guide-chip--active' : ''}`}
-                    onClick={() => setSelectedSum(num)}
-                  >
-                    {num}
-                  </button>
-                ))}
+            <div className="guide-body">
+              <div className="guide-item">
+                <p className="guide-item__text">
+                  {`Обязательная ставка: $${betAmount}. При точном попадании выигрыш составит $${betAmount * 2}.`}
+                </p>
+                <p className="guide-item__text" style={{ marginTop: '8px', fontWeight: 600 }}>
+                  Выберите прогнозируемую сумму двух кубиков (2–12):
+                </p>
+                <div className="guide-filter-group" style={{ marginTop: '8px' }}>
+                  {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      className={`guide-chip${selectedSum === num ? ' guide-chip--active' : ''}`}
+                      onClick={() => setSelectedSum(num)}
+                    >
+                      {num}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="modal-actions">
+                <button
+                  className="modal-btn-primary"
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    if (submitting) return;
+                    setSubmitting(true);
+                    socketFunctions.placeBookmakerBet(selectedSum);
+                  }}
+                >
+                  {`Поставить на ${selectedSum}`}
+                </button>
               </div>
             </div>
-
-            <div className="modal-actions">
-              <button
-                className="modal-btn-primary"
-                type="button"
-                onClick={() => socketFunctions.placeBookmakerBet(selectedSum)}
-              >
-                {`Поставить на ${selectedSum}`}
-              </button>
-            </div>
-          </div>
+          </motion.div>
         </motion.div>
-      </motion.div>
+      ) : null}
     </AnimatePresence>
   );
 }

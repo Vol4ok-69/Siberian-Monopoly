@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   tileState,
   colorGroups,
+  BLACK_FRIDAY_DISCOUNT,
   BOOKMAKER_BET_CONFIG,
   calculateUnmortgageCost,
   isPropertyTradable,
@@ -43,15 +44,24 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const houses = owned?.houses ?? 0;
   const isMortgaged = !!owned?.mortgaged;
   const mortgageValue = tile?.mortgage ?? Math.floor((tile?.price ?? 0) / 2);
-  const unmortgageCost = calculateUnmortgageCost(tile?.price ?? 0);
+  const baseUnmortgageCost = calculateUnmortgageCost(tile?.price ?? 0);
+  const isBlackFriday = state.boardState.activeGlobalEvent?.type === 'black_friday';
+  const unmortgageCost = isBlackFriday
+    ? Math.max(mortgageValue, Math.floor(baseUnmortgageCost * (1 - BLACK_FRIDAY_DISCOUNT)))
+    : baseUnmortgageCost;
+  const gameActive = Boolean(state.boardState.gameStarted && !state.boardState.winner);
+  const isBlockedByDebtOrLoan = Boolean(
+    state.turnInfo.pendingDebtResolution?.debtorId === playerId
+    || (state.boardState.currentPlayer.id === playerId && state.turnInfo.pendingLoanPayment),
+  );
 
   const groupHasHouses = group ? group.some(t => (state.boardState.ownedProps[t]?.houses ?? 0) > 0) : false;
-  const canBuild = isBuildable && ownsGroup && !groupHasMortgage && !isMortgaged
+  const canBuild = gameActive && !isBlockedByDebtOrLoan && isBuildable && ownsGroup && !groupHasMortgage && !isMortgaged
     && houses < 5 && houses === minGroupHouses && myBalance >= houseCost;
-  const canSellHouse = isBuildable && houses > 0 && houses === maxGroupHouses;
-  const canMortgage = !isMortgaged && houses === 0 && !groupHasHouses && !!tile?.price;
-  const canUnmortgage = isMortgaged && myBalance >= unmortgageCost;
-  const canSellOnMarket = typeof playerId === 'string' && isPropertyTradable(state, playerId, id);
+  const canSellHouse = gameActive && isBuildable && houses > 0 && houses === maxGroupHouses;
+  const canMortgage = gameActive && !isMortgaged && houses === 0 && !groupHasHouses && !!tile?.price;
+  const canUnmortgage = gameActive && !isBlockedByDebtOrLoan && isMortgaged && myBalance >= unmortgageCost;
+  const canSellOnMarket = gameActive && typeof playerId === 'string' && isPropertyTradable(state, playerId, id);
 
   const buildTitle = (() => {
     if (canBuild) return `Построить филиал ($${houseCost})`;
@@ -83,34 +93,35 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
     }
   }, [state.boardState.ownedProps, id]);
 
-  // Clamp the expanded card inside the viewport with an 8px margin without touching transform.
+  // Clamp the expanded card inside the viewport with an 8px margin without accumulating drift on resize.
   useLayoutEffect(() => {
     const updateClamp = () => {
       const el = cardRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
+      // Subtract current CSS clamp offset to measure the natural un-clamped position first.
+      const currentLeft = Number.parseFloat(el.style.getPropertyValue('--clamp-x') || '0') || 0;
+      const currentTop = Number.parseFloat(el.style.getPropertyValue('--clamp-y') || '0') || 0;
+      const baseLeft = rect.left - currentLeft;
+      const baseRight = rect.right - currentLeft;
+      const baseTop = rect.top - currentTop;
+      const baseBottom = rect.bottom - currentTop;
       const pad = 8;
-      let dx = 0;
-      let dy = 0;
-      if (rect.bottom > window.innerHeight - pad) {
-        dy = (window.innerHeight - pad) - rect.bottom;
-      } else if (rect.top < pad) {
-        dy = pad - rect.top;
+      let x = 0;
+      let y = 0;
+      if (baseBottom > window.innerHeight - pad) {
+        y = (window.innerHeight - pad) - baseBottom;
+      } else if (baseTop < pad) {
+        y = pad - baseTop;
       }
-      if (rect.right > window.innerWidth - pad) {
-        dx = (window.innerWidth - pad) - rect.right;
-      } else if (rect.left < pad) {
-        dx = pad - rect.left;
+      if (baseRight > window.innerWidth - pad) {
+        x = (window.innerWidth - pad) - baseRight;
+      } else if (baseLeft < pad) {
+        x = pad - baseLeft;
       }
-      if (dx !== 0 || dy !== 0) {
-        setClampOffset((prev) => ({
-          x: Math.round(prev.x + dx),
-          y: Math.round(prev.y + dy),
-        }));
-      }
+      setClampOffset({ x: Math.round(x), y: Math.round(y) });
     };
 
-    setClampOffset({ x: 0, y: 0 });
     const raf = window.requestAnimationFrame(updateClamp);
     window.addEventListener('resize', updateClamp);
     return () => {

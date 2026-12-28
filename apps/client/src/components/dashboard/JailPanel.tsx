@@ -5,13 +5,14 @@ import '../style/ModalPanels.css';
 
 // Shown to the current player while they're in jail on their own turn: pay bail
 // or spend a Get Out Of Jail Free card (they can still roll for a double too).
-export default function JailPanel() {
+export default function JailPanel({ tokensSettled = true }: { tokensSettled?: boolean }) {
   const { state, socketFunctions, playerId } = useContext(stateContext);
   const myPlayer = typeof playerId === 'string' ? state.players[playerId] : undefined;
 
   if (!state.loaded
     || state.boardState.currentPlayer.id !== playerId
-    || !myPlayer?.isJail) {
+    || !myPlayer?.isJail
+    || !tokensSettled) {
     return null;
   }
 

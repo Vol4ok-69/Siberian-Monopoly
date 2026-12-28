@@ -159,13 +159,19 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
   };
 
   const handleSendOffer = () => {
-    if (!effectiveTargetId) return;
+    if (!effectiveTargetId || !targetPlayer) return;
+    const reqMoney = isBuyoutMode ? 0 : requestedMoney;
+    const reqProps = isBuyoutMode ? [] : requestedProps;
+    const isEmpty = offeredMoney === 0 && offeredProps.length === 0 && reqMoney === 0 && reqProps.length === 0;
+    if (isEmpty || offeredMoney > me.accountBalance || reqMoney > targetPlayer.accountBalance) {
+      return;
+    }
     socketFunctions.tradeOffer({
       targetPlayerId: effectiveTargetId,
       offeredMoney,
       offeredPropertyIndices: offeredProps,
-      requestedMoney: isBuyoutMode ? 0 : requestedMoney,
-      requestedPropertyIndices: isBuyoutMode ? [] : requestedProps,
+      requestedMoney: reqMoney,
+      requestedPropertyIndices: reqProps,
       isDebtBuyout: isBuyoutMode,
     });
     closeModal();
@@ -180,12 +186,20 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
   };
 
   const handleSendCounter = (trade: ActiveTrade) => {
+    const reqMoney = trade.isDebtBuyout ? 0 : requestedMoney;
+    const reqProps = trade.isDebtBuyout ? [] : requestedProps;
+    const isEmpty = offeredMoney === 0 && offeredProps.length === 0 && reqMoney === 0 && reqProps.length === 0;
+    const initBal = state.players[trade.initiatorId]?.accountBalance ?? 0;
+    const targBal = state.players[trade.targetId]?.accountBalance ?? 0;
+    if (isEmpty || offeredMoney > initBal || reqMoney > targBal) {
+      return;
+    }
     socketFunctions.tradeCounter({
       tradeId: trade.id,
       offeredMoney,
       offeredPropertyIndices: offeredProps,
-      requestedMoney: trade.isDebtBuyout ? 0 : requestedMoney,
-      requestedPropertyIndices: trade.isDebtBuyout ? [] : requestedProps,
+      requestedMoney: reqMoney,
+      requestedPropertyIndices: reqProps,
     });
     resetForm();
   };
@@ -382,6 +396,7 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
                           type="number"
                           className="trade-input"
                           min={0}
+                          max={state.players[trade.initiatorId]?.accountBalance ?? 0}
                           value={offeredMoney}
                           onChange={(e) => setOfferedMoney(Math.max(0, Number(e.target.value)))}
                         />
@@ -413,6 +428,7 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
                             type="number"
                             className="trade-input"
                             min={0}
+                            max={state.players[trade.targetId]?.accountBalance ?? 0}
                             value={requestedMoney}
                             onChange={(e) => setRequestedMoney(Math.max(0, Number(e.target.value)))}
                           />
@@ -524,7 +540,7 @@ export default function TradePanel({ buyoutTargetId, onCloseBuyout }: TradePanel
 
       {isModalVisible ? (
         <div
-          className="guide-backdrop"
+          className="guide-backdrop guide-backdrop--aux"
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) closeModal();

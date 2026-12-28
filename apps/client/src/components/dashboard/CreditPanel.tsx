@@ -20,6 +20,15 @@ export default function CreditPanel() {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState<number>(500);
   const [term, setTerm] = useState<LoanTerm>(5);
+  const [submitting, setSubmitting] = useState(false);
+
+  const currentPlayer = typeof playerId === 'string' ? state.players[playerId] : undefined;
+  const activeLoan = currentPlayer?.activeLoan;
+  const accountBalance = currentPlayer?.accountBalance;
+
+  useEffect(() => {
+    setSubmitting(false);
+  }, [activeLoan, accountBalance]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -67,7 +76,7 @@ export default function CreditPanel() {
 
       {open ? (
         <div
-          className="guide-backdrop"
+          className="guide-backdrop guide-backdrop--aux"
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
@@ -117,8 +126,12 @@ export default function CreditPanel() {
                     <button
                       type="button"
                       className="modal-btn-primary"
-                      disabled={player.accountBalance < loan.remainingBalance}
-                      onClick={() => socketFunctions.repayLoan()}
+                      disabled={player.accountBalance < loan.remainingBalance || submitting}
+                      onClick={() => {
+                        if (submitting) return;
+                        setSubmitting(true);
+                        socketFunctions.repayLoan();
+                      }}
                     >
                       {`Погасить досрочно (${formatMoney(loan.remainingBalance)})`}
                     </button>
@@ -189,8 +202,12 @@ export default function CreditPanel() {
                     <button
                       type="button"
                       className="modal-btn-primary"
-                      disabled={!canTakeLoan}
-                      onClick={() => socketFunctions.takeLoan(amount, term)}
+                      disabled={!canTakeLoan || submitting}
+                      onClick={() => {
+                        if (!canTakeLoan || submitting) return;
+                        setSubmitting(true);
+                        socketFunctions.takeLoan(amount, term);
+                      }}
                     >
                       {canTakeLoan ? 'Взять кредит' : 'Доступно только в свой ход'}
                     </button>

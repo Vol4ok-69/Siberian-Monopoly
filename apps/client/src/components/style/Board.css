@@ -219,15 +219,11 @@
 
 .center {
   grid-area: 2 / 2 / 11 / 11;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-areas:
-    "dice log"
-    "dashboard dashboard";
-  width: 92%;
   position: relative;
-  margin: 5vmin;
-  padding: 2vw 3vw 2vw 4vw;
+  align-self: center;
+  justify-self: center;
+  width: 96%;
+  height: 96%;
   background: #f3f6f1;
   color: #1c2b2b;
   border: 1px solid #c5d1c6;
@@ -425,13 +421,6 @@
   pointer-events: none;
   z-index: 40;
   overflow: visible;
-}
-
-.player__token--wrapper {
-  display: flex;
-  position: absolute;
-  gap: 0.3vmin;
-  z-index: 2;
 }
 
 /* Glossy game-piece disc showing the player's initial. */

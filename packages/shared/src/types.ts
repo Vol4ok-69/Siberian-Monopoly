@@ -11,12 +11,7 @@ export type TileType =
   | 'tax'
   | 'jail'
   | 'gojail'
-  | 'rest'
-  | 'chest'
-  | 'expense'
-  | 'railroad'
-  | 'company'
-  | 'parking';
+  | 'rest';
 
 export interface Tile {
   id: number;
@@ -119,7 +114,6 @@ export interface ActiveGlobalEvent {
   title: string;
   description: string;
   remainingRounds: number;
-  affectedTiles?: number[];
   cyberattackCollected?: number;
   cyberattackTarget?: number;
 }
@@ -223,6 +217,8 @@ export interface DebtResolutionInfo {
   tileIndex?: number;
   buyoutOffersUsed: number;
   resumeNextTurn: boolean;
+  afterEffect?: 'restaurant_food_poisoning' | 'gamedev_wipe';
+  pendingRentAfterDebt?: PendingRentPayment;
 }
 
 export interface ChatMessage {
@@ -341,32 +337,4 @@ export interface SaleInfo {
   tileID: number;
   playerId: string;
   price: number;
-}
-
-// Sent by the client when making a private offer for a property.
-export interface OfferInfo {
-  tileID: number;
-  playerId: string;
-  price: number;
-}
-
-// Sent by the server to a property owner when someone offers to buy it.
-export interface OfferOnProp extends OfferInfo {
-  buyerName: string;
-  tileName: string;
-}
-
-// Sent back to the offering player when the owner accepts/declines.
-export interface OfferResult {
-  tileName: string;
-  price: number;
-  ownerName: string;
-}
-
-// The offer object the owner acts on (accept/decline).
-export interface Offer {
-  tileID: number;
-  playerId: string;
-  price: number;
-  tileName: string;
 }

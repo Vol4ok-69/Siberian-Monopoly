@@ -11,6 +11,7 @@ import {
 } from '@monopoly/shared';
 import { sendToLog } from './text';
 import { nextTurn } from './turn';
+import { movePlayer } from './dice';
 import { createDebtResolution } from './debt';
 import { applyStartBonus } from './acceleration';
 import {
@@ -228,6 +229,7 @@ const applyRentWithTax = (
   rentDue: number,
   tileName: string,
   currentTile: number,
+  afterEffect?: 'restaurant_food_poisoning' | 'gamedev_wipe',
 ): boolean => {
   const player = state.players[playerId];
   const owner = state.players[ownerId];
@@ -241,6 +243,7 @@ const applyRentWithTax = (
       reason: 'rent',
       tileIndex: currentTile,
       resumeNextTurn: true,
+      afterEffect,
     });
     return false;
   }
@@ -273,14 +276,22 @@ export const payPendingRent = (state: GameState, playerId: string): boolean => {
   if (!player) return false;
 
   delete state.turnInfo.pendingRentPayment;
-  applyRentWithTax(state, playerId, pending.ownerId, pending.amount, pending.tileName, pending.tileIndex);
+  const paid = applyRentWithTax(
+    state,
+    playerId,
+    pending.ownerId,
+    pending.amount,
+    pending.tileName,
+    pending.tileIndex,
+    pending.afterEffect,
+  );
 
-  if (pending.afterEffect === 'restaurant_food_poisoning') {
+  if (paid && pending.afterEffect === 'restaurant_food_poisoning') {
     player.isJail = true;
     player.jailRounds = 0;
     player.currentTile = JAIL_TILE_INDEX;
     addSkipTurnEffect(state, playerId, 1, 'Пищевое отравление');
-  } else if (pending.afterEffect === 'gamedev_wipe' && !state.turnInfo.pendingDebtResolution) {
+  } else if (paid && pending.afterEffect === 'gamedev_wipe') {
     applyGamedevWipe(state, playerId);
   }
 
@@ -368,9 +379,18 @@ export const resolveTile = (
                   amount: 100,
                   reason: 'rent',
                   tileIndex: currentTile,
-                  resumeNextTurn: true,
+                  resumeNextTurn: rentDue <= 0,
+                  pendingRentAfterDebt: rentDue > 0
+                    ? {
+                      payerId: playerId,
+                      ownerId: currentTileOwner,
+                      amount: rentDue,
+                      tileIndex: currentTile,
+                      tileName: tile.streetName,
+                    }
+                    : undefined,
                 });
-                return;
+                return true;
               }
             }
           }
@@ -387,7 +407,16 @@ export const resolveTile = (
               amount: 50,
               reason: 'tax',
               tileIndex: currentTile,
-              resumeNextTurn: true,
+              resumeNextTurn: rentDue <= 0,
+              pendingRentAfterDebt: rentDue > 0
+                ? {
+                  payerId: playerId,
+                  ownerId: currentTileOwner,
+                  amount: rentDue,
+                  tileIndex: currentTile,
+                  tileName: tile.streetName,
+                }
+                : undefined,
             });
             return true;
           }
@@ -442,7 +471,7 @@ export const resolveTile = (
           return;
         }
         if (trait.triggered && trait.kind === 'car_aurus_boost') {
-          player.currentTile = trait.targetTile;
+          movePlayer(state, playerId, trait.steps);
           resolveTile(state, playerId, diceResult, { ...options, fromRareTrait: true });
           return true;
         }

@@ -13,7 +13,7 @@ export default function WinnerBanner() {
   return (
     <AnimatePresence>
       {state.loaded && state.boardState.winner ? (
-        <motion.div key="winner-modal" className="guide-backdrop" {...backdropMotion}>
+        <motion.div key="winner-modal" className="guide-backdrop guide-backdrop--winner" {...backdropMotion}>
           <motion.div
             className="guide-modal modal-panel--compact"
             role="dialog"

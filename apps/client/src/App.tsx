@@ -112,9 +112,11 @@ export default function App() {
       }
       setPlayerId(socket.id ?? false);
     };
+    let toastTimer: ReturnType<typeof setTimeout> | undefined;
     const showToast = (msg: string) => {
       setToast(msg);
-      setTimeout(() => setToast((prev) => (prev === msg ? null : prev)), 6000);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => setToast((prev) => (prev === msg ? null : prev)), 6000);
     };
     const onSessionAssigned = (payload: { sessionToken: string; playerId: string; roomId: string }) => {
       setPlayerId(payload.playerId);
@@ -149,6 +151,7 @@ export default function App() {
       socket.off('global event started', onGlobalEvent);
       socket.off('acceleration warning', onAccelerationWarning);
       socket.off('update', onUpdate);
+      if (toastTimer) clearTimeout(toastTimer);
       if (window.onbeforeunload === preventUnload) window.onbeforeunload = null;
     };
   }, []);

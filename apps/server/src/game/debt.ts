@@ -5,10 +5,12 @@ import {
   type DebtReason,
   type DebtResolutionInfo,
   type GameState,
+  type PendingRentPayment,
 } from '@monopoly/shared';
 import { sendToLog } from './text';
 import { checkWinner, nextTurn } from './turn';
 import { resolveTile } from './tiles';
+import { addSkipTurnEffect, applyGamedevWipe } from './rareTraits';
 
 export interface CreateDebtInput {
   debtorId: string;
@@ -18,6 +20,8 @@ export interface CreateDebtInput {
   reason: DebtReason;
   tileIndex?: number;
   resumeNextTurn: boolean;
+  afterEffect?: 'restaurant_food_poisoning' | 'gamedev_wipe';
+  pendingRentAfterDebt?: PendingRentPayment;
 }
 
 export interface DebtActionResult {
@@ -51,6 +55,8 @@ export const createDebtResolution = (
     tileIndex: input.tileIndex,
     buyoutOffersUsed: 0,
     resumeNextTurn: input.resumeNextTurn,
+    afterEffect: input.afterEffect,
+    pendingRentAfterDebt: input.pendingRentAfterDebt,
   };
   state.turnInfo.pendingDebtResolution = info;
   if (input.reason === 'loan') {
@@ -177,9 +183,20 @@ export const settleDebt = (
     sendToLog(state, `${debtor.name} оплатил тюремный штраф $${debt.amount} и вышел на свободу.`);
   }
 
-  const { resumeNextTurn, reason, amount } = debt;
+  const { resumeNextTurn, reason, amount, afterEffect, pendingRentAfterDebt } = debt;
   clearDebtFlags(state, reason);
-  if (isJailFineRelease && !state.boardState.winner) {
+  if (afterEffect === 'restaurant_food_poisoning') {
+    debtor.isJail = true;
+    debtor.jailRounds = 0;
+    debtor.currentTile = JAIL_TILE_INDEX;
+    addSkipTurnEffect(state, playerId, 1, 'Пищевое отравление');
+  } else if (afterEffect === 'gamedev_wipe') {
+    applyGamedevWipe(state, playerId);
+  }
+  if (pendingRentAfterDebt && !state.boardState.winner) {
+    state.turnInfo.pendingRentPayment = pendingRentAfterDebt;
+    sendToLog(state, `${state.players[pendingRentAfterDebt.payerId]?.name ?? pendingRentAfterDebt.payerId} теперь должен оплатить аренду $${pendingRentAfterDebt.amount} за ${pendingRentAfterDebt.tileName}.`);
+  } else if (isJailFineRelease && !state.boardState.winner) {
     resolveTile(state, playerId, jailFineDiceSum);
   } else if (resumeNextTurn && !state.boardState.winner) {
     nextTurn(state);
@@ -233,7 +250,7 @@ export const declareBankruptcy = (
   } else {
     sendToLog(
       state,
-      `<span class="bankrupt-message">${debtor.name} объявил банкротство и выбывает из игры!</span>`,
+      `${debtor.name} объявил банкротство и выбывает из игры!`,
     );
   }
 

@@ -41,6 +41,7 @@ export default function Dice() {
   // Bump a spin counter whenever a new roll arrives so the cubes always tumble,
   // even when the same total (or same face) comes up twice in a row.
   const [spins, setSpins] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
   const previous = useRef('');
   useEffect(() => {
     const key = `${first}-${second}`;
@@ -50,15 +51,24 @@ export default function Dice() {
     }
   }, [first, second]);
 
+  useEffect(() => {
+    setSubmitting(false);
+  }, [state.boardState.currentPlayer.id, state.boardState.currentPlayer.hasMoved, pendingRent?.payerId, pendingRent?.amount]);
+
   return (
     <>
       {state.loaded && playerId ? (
         <section className="dice">
-          {mustPayRent && pendingRent ? (
+          {mustPayRent && pendingRent && tokensSettled ? (
             <button
               className="dice__button"
               type="button"
-              onClick={() => socketFunctions.payRent()}
+              disabled={submitting}
+              onClick={() => {
+                if (submitting) return;
+                setSubmitting(true);
+                socketFunctions.payRent();
+              }}
             >
               {`Оплатить аренду ($${pendingRent.amount})`}
             </button>
@@ -66,8 +76,12 @@ export default function Dice() {
             <button
               className="dice__button"
               type="button"
-              disabled={!canRoll}
-              onClick={() => socketFunctions.rollDice()}
+              disabled={!canRoll || submitting}
+              onClick={() => {
+                if (!canRoll || submitting) return;
+                setSubmitting(true);
+                socketFunctions.rollDice();
+              }}
             >
               Бросить кости
             </button>

@@ -1,3 +1,15 @@
+.guide-backdrop--aux {
+  z-index: 210;
+}
+
+.guide-backdrop--minidice {
+  z-index: 220;
+}
+
+.guide-backdrop--winner {
+  z-index: 230;
+}
+
 .panel-trigger-wrap {
   margin-top: 6px;
   text-align: center;

@@ -25,8 +25,8 @@ const MarketPlace = () => {
               <span className="dashboard__market-place__cell">{`$${openMarket[Number(item)].price}`}</span>
               <span className="dashboard__market-place__buttons">
                 {openMarket[Number(item)].seller === playerId
-                  ? <span role="presentation" onClick={() => socketFunctions.removeSale(item)} className="dashboard__market-place__icon-x">❌</span>
-                  : <span role="presentation" onClick={() => socketFunctions.makeSale(item)} className="dashboard__market-place__icon-v">✓</span>}
+                  ? <button type="button" onClick={() => socketFunctions.removeSale(item)} className="dashboard__market-place__icon-x" aria-label="Снять с продажи">❌</button>
+                  : <button type="button" onClick={() => socketFunctions.makeSale(item)} className="dashboard__market-place__icon-v" aria-label="Купить">✓</button>}
               </span>
             </div>
           ))

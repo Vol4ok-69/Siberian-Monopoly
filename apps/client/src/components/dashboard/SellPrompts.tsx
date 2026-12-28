@@ -39,7 +39,7 @@ export default function SellPrompts() {
       {state.loaded && openSale ? (
         <motion.div
           key="open-sale-modal"
-          className="guide-backdrop"
+          className="guide-backdrop guide-backdrop--aux"
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) removeSellPropPrompt();

@@ -24,37 +24,43 @@
 .center__chat {
   flex-shrink: 0;
   width: 100%;
-  margin: 0.6vmin 1vmin 1vmin;
+  padding: 0.6vmin 1vmin 1vmin;
+  box-sizing: border-box;
 }
 
 .center__chat--form {
   display: flex;
-  justify-content: center;
-  width: 95%;
+  align-items: center;
+  width: 100%;
 }
 
 .center__chat--input {
-  width: 90%;
+  flex: 1;
+  min-width: 0;
   height: 3vmin;
+  min-height: 24px;
   background: #ffffff;
   color: #1c2b2b;
-  padding: 0vmin 1vmin;
+  padding: 0 1vmin;
   border: 1px solid #d5ddd4;
-  border-right: 0px;
-  border-radius: 0.5vmin 0vmin 0vmin 0.5vmin;
+  border-radius: 4px;
   font-size: 1.25vmin;
 }
 
 .center__chat--button {
-  align-self: center;
-  width: 10%;
-  font-size: 1.25vmin;
+  flex-shrink: 0;
+  width: auto;
+  min-width: 84px;
+  padding: 0 10px;
+  font-size: 12px;
   height: 3vmin;
+  min-height: 24px;
   border: 1px solid #2f4f4f;
-  border-radius: 0vmin 0.5vmin 0.5vmin 0vmin;
+  border-radius: 4px;
   background: #2f4f4f;
   color: #ffffff;
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.15s ease;
 }
 

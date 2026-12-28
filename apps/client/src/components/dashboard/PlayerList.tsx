@@ -52,27 +52,29 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
                     <span className="player-card__initial">{name.slice(0, 1).toUpperCase()}</span>
                   </span>
                   <div className="player-card__info">
-                    <span className="player-card__name">
-                      {name}
-                      {isDisconnected
-                        ? <span className="player-card__tag" title="Отключён (ожидание переподключения)">🔌</span>
-                        : null}
-                      {hasSkipTurn
-                        ? <span className="player-card__tag" title="Пропуск следующего хода">⏭</span>
-                        : null}
-                      {isJail
-                        ? <span className="player-card__tag" title="В тюрьме">🔒</span>
-                        : null}
-                      {getOutOfJailCards > 0
-                        ? (
-                          <span
-                            className="player-card__tag"
-                            title={`Карт освобождения из тюрьмы: ${getOutOfJailCards}`}
-                          >
-                            {getOutOfJailCards > 1 ? `🔑×${getOutOfJailCards}` : '🔑'}
-                          </span>
-                        )
-                        : null}
+                    <span className="player-card__name-row">
+                      <span className="player-card__name">{name}</span>
+                      <span className="player-card__tags">
+                        {isDisconnected
+                          ? <span className="player-card__tag" title="Отключён (ожидание переподключения)">🔌</span>
+                          : null}
+                        {hasSkipTurn
+                          ? <span className="player-card__tag" title="Пропуск следующего хода">⏭</span>
+                          : null}
+                        {isJail
+                          ? <span className="player-card__tag" title="В тюрьме">🔒</span>
+                          : null}
+                        {getOutOfJailCards > 0
+                          ? (
+                            <span
+                              className="player-card__tag"
+                              title={`Карт освобождения из тюрьмы: ${getOutOfJailCards}`}
+                            >
+                              {getOutOfJailCards > 1 ? `🔑×${getOutOfJailCards}` : '🔑'}
+                            </span>
+                          )
+                          : null}
+                      </span>
                     </span>
                     <span className="player-card__balance">{formatMoney(accountBalance)}</span>
                   </div>

@@ -254,7 +254,7 @@ export default function GuideModal({ open, onClose }: GuideModalProps) {
 
   return (
     <div
-      className="guide-backdrop"
+      className="guide-backdrop guide-backdrop--aux"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();

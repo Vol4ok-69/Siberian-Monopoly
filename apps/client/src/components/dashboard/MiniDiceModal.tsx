@@ -63,11 +63,15 @@ export default function MiniDiceModal() {
   useEffect(() => {
     if (!payload) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape') {
+        clearTimers();
+        setPayload(null);
+        setRevealed(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [payload]);
 
   const badgeInfo = payload?.cancelled
     ? { label: 'Ставка отменена', cls: 'guide-badge guide-badge--warn' }
@@ -80,7 +84,7 @@ export default function MiniDiceModal() {
       {payload ? (
         <motion.div
           key="mini-dice-modal"
-          className="guide-backdrop"
+          className="guide-backdrop guide-backdrop--minidice"
           role="presentation"
           onClick={(e) => {
             if (e.target === e.currentTarget) close();

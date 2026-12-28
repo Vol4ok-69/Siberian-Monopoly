@@ -1,7 +1,7 @@
 import type { GameState } from '@monopoly/shared';
 
 // Current time (HH:MM:SS) for log lines.
-export const date = (): string => new Date(Date.now()).toLocaleTimeString('en-GB', { hour12: false });
+export const date = (): string => new Date(Date.now()).toLocaleTimeString('ru-RU', { hour12: false });
 
 // Escape HTML so user-supplied text (chat) can't inject markup/scripts.
 export const escapeHtml = (value: unknown): string => (typeof value === 'string' ? value : '')

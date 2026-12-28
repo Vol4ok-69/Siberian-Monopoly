@@ -7,8 +7,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./tileState": "./src/tileState.ts",
-    "./chestCards": "./src/chestCards.ts"
+    "./tileState": "./src/tileState.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

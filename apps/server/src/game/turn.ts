@@ -15,7 +15,7 @@ export const checkBalance = (state: GameState, advanceTurn?: boolean): void => {
       };
       sendToLog(
         state,
-        `<span class="bankrupt-message">${state.players[e].name} обанкротился и выбывает из игры. Его компании снова доступны для покупки!</span>`,
+        `${state.players[e].name} обанкротился и выбывает из игры. Его компании снова доступны для покупки!`,
       );
       delete state.players[e];
       if (e === state.boardState.currentPlayer.id) {
@@ -56,7 +56,7 @@ export const checkWinner = (state: GameState): void => {
   if (remaining.length === 1 && someoneEliminated) {
     const [id] = remaining;
     state.boardState.winner = { name: state.players[id].name, color: state.players[id].color };
-    sendToLog(state, `<span class="bankrupt-message">${state.players[id].name} победил в игре!</span>`);
+    sendToLog(state, `${state.players[id].name} победил в игре!`);
   }
 };
 

@@ -25,7 +25,7 @@ export function registerChatHandlers(io: AppServer, socket: AppSocket): void {
     const activePlayer = state.players[playerId];
     const finishedPlayer = state.boardState.finishedPlayers[playerId];
 
-    const senderName = activePlayer?.name ?? finishedPlayer?.name ?? 'Spectator';
+    const senderName = activePlayer?.name ?? finishedPlayer?.name ?? 'Зритель';
     const senderColor = activePlayer?.color ?? finishedPlayer?.color ?? 'grey';
 
     const msg: ChatMessage = {

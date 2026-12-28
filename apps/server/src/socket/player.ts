@@ -48,7 +48,7 @@ export function registerPlayerHandlers(io: AppServer, socket: AppSocket): void {
     socket.data.roomId = roomId;
     socket.data.playerId = id;
 
-    const newName = sanitizeName(rawName) || 'Player';
+    const newName = sanitizeName(rawName) || 'Игрок';
     if (!room.hostId) {
       room.hostId = id;
     }

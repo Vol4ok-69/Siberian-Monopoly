@@ -206,8 +206,9 @@ export function registerTurnHandlers(io: AppServer, socket: AppSocket): void {
     if (state.boardState.currentPlayer.id !== id) return;
     if (!state.turnInfo.pendingBookmakerBet) return;
     if (!payload || typeof payload.targetSum !== 'number') return;
+    const hadExistingRoll = Boolean(state.turnInfo.bookmakerDiceRoll);
     const result = resolveBookmakerBet(state, id, payload.targetSum);
-    if (result.dice) {
+    if (!hadExistingRoll && result.dice) {
       const playerName = state.players[id]?.name ?? 'Игрок';
       const diceSum = result.diceSum ?? (result.dice.dice1 + result.dice.dice2);
       const summary = result.cancelled

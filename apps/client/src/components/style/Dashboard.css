@@ -1,5 +1,4 @@
 .center__dashboard--container {
-  grid-area: 'dashboard';
   position: absolute;
   top: 42%;
   left: 0;
@@ -15,10 +14,6 @@
   flex: 1;
   height: 95%;
   background: transparent;
-}
-
-.center__dashboard__players {
-  margin-bottom: 1vmin;
 }
 
 .center__dashboard__block {
@@ -129,14 +124,29 @@
   min-width: 0;
 }
 
+.player-card__name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4vmin;
+  max-width: 100%;
+  min-width: 0;
+}
+
 .player-card__name {
   font-size: 1.55vmin;
   font-weight: 700;
   color: #1c2b2b;
-  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.player-card__tags {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.25vmin;
 }
 
 .player-card__balance {
@@ -191,8 +201,7 @@
   }
 }
 
-.button__purchase--yes, .button__purchase--no, .button__start-game {
-  align-self: left;
+.button__start-game {
   border-radius: 0.5vmin;
   padding: 0.5vmin 1vmin;
   font-size: 1.5vmin;
@@ -200,21 +209,15 @@
   margin: 1vmin 0vmin;
   cursor: pointer;
   transition: background 0.15s ease;
-}
-
-.button__purchase--yes,
-.button__start-game {
   border: 1px solid #2f4f4f;
   background: #2f4f4f;
   color: #ffffff;
 }
 
-.button__purchase--yes:hover:not(:disabled),
 .button__start-game:hover:not(:disabled) {
   background: #233b3b;
 }
 
-.button__purchase--yes:disabled,
 .button__start-game:disabled {
   background: #cfd8d3;
   color: #5c6f6c;
@@ -222,67 +225,9 @@
   cursor: not-allowed;
 }
 
-.button__purchase--no {
-  border: 1px solid #e5b3b3;
-  background: #fff5f5;
-  color: #b71c1c;
-}
-
-.button__purchase--no:hover:not(:disabled) {
-  background: #ffebee;
-}
-
-.center__dashboard__button__purchase {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 1vmin;
-}
-
-/* Legacy modal styles replaced by GuideModal.css / ModalPanels.css. */
-
-.open-market__offer__buttons {
-  display: flex;
-  gap: 1vmin;
-  margin-top: 1vmin;
-}
-
-/* Jail controls shown to the current player while they are jailed. */
-.jail-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1vmin;
-  padding: 1.5vmin;
-  margin-bottom: 1.5vmin;
-  background: #fff4d6;
-  border: 0.25vmin solid #d9a441;
-  border-radius: 1vmin;
-  text-align: center;
-}
-
-.jail-panel__title {
-  margin: 0;
-  color: #8a5a00;
-}
-
-.jail-panel__hint {
-  margin: 0;
-  font-size: 1.4vmin;
-  color: #6b6b6b;
-}
-
-.jail-panel__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1vmin;
-}
-
 /* Small status badges (in jail, holds a Get Out Of Jail Free card) next to a
    player's name in the roster. */
 .player-card__tag {
-  margin-left: 0.6vmin;
-  font-size: 1.4vmin;
+  font-size: 1.3vmin;
   vertical-align: middle;
 }

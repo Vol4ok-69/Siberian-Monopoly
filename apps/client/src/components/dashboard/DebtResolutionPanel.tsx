@@ -6,13 +6,13 @@ import TradePanel from './TradePanel';
 import '../style/GuideModal.css';
 import '../style/ModalPanels.css';
 
-export default function DebtResolutionPanel() {
+export default function DebtResolutionPanel({ tokensSettled = true }: { tokensSettled?: boolean }) {
   const { state, socketFunctions, playerId } = useContext(stateContext);
   const [showBuyout, setShowBuyout] = useState(false);
   const [confirmBankrupt, setConfirmBankrupt] = useState(false);
 
   const debt = state.turnInfo.pendingDebtResolution;
-  if (!state.loaded || !debt) return null;
+  if (!state.loaded || !debt || !tokensSettled) return null;
 
   const debtor = state.players[debt.debtorId];
   const isDebtor = typeof playerId === 'string' && playerId === debt.debtorId;

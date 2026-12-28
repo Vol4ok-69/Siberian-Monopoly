@@ -52,16 +52,16 @@ export default function Dashboard() {
         <PlayerList activePlayerId={activePlayerId} />
 
         <section className="center__dashboard__block">
-          <JailPanel />
+          <JailPanel tokensSettled={tokensSettled} />
           <BuyPrompt tokenArrived={tokenArrived} />
-          <BookmakerPrompt />
-          <RestPanel />
-          <DebtResolutionPanel />
+          <BookmakerPrompt tokensSettled={tokensSettled} />
+          <RestPanel tokensSettled={tokensSettled} />
+          <DebtResolutionPanel tokensSettled={tokensSettled} />
           <EventBanner />
           <CreditPanel />
           <TradePanel />
           <SellPrompts />
-          <AuctionPanel />
+          <AuctionPanel tokensSettled={tokensSettled} />
           <WinnerBanner />
           {state.loaded && !state.boardState.gameStarted ? (() => {
             const currentDur = state.boardState.turnDuration ?? 90;
