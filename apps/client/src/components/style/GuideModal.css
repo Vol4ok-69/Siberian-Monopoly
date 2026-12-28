@@ -3,16 +3,23 @@
   padding: 5px 12px;
   border-radius: 6px;
   border: 1px solid #2f4f4f;
-  background: #faf7ef;
-  color: #1c2b2b;
+  background: #2f4f4f;
+  color: #ffffff;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease, transform 0.05s ease;
 }
 
-.guide-open-btn:hover {
-  background: #ece5d3;
+.guide-open-btn:hover:not(:disabled) {
+  background: #233b3b;
+}
+
+.guide-open-btn:disabled {
+  background: #cfd8d3;
+  color: #5c6f6c;
+  border-color: #b8c4bd;
+  cursor: not-allowed;
 }
 
 .guide-open-btn:active {

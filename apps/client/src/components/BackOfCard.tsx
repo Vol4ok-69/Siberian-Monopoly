@@ -1,6 +1,12 @@
 import { useState, useContext, useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { tileState, colorGroups, BOOKMAKER_BET_CONFIG, calculateUnmortgageCost } from '@monopoly/shared';
+import {
+  tileState,
+  colorGroups,
+  BOOKMAKER_BET_CONFIG,
+  calculateUnmortgageCost,
+  isPropertyTradable,
+} from '@monopoly/shared';
 import stateContext from '../internal';
 import sellPromptContext from '../sellPromptContext';
 import './style/BackOfCard.css';
@@ -41,6 +47,7 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
   const canSellHouse = isBuildable && houses > 0 && houses === maxGroupHouses;
   const canMortgage = !isMortgaged && houses === 0 && !groupHasHouses && !!tile?.price;
   const canUnmortgage = isMortgaged && myBalance >= unmortgageCost;
+  const canSellOnMarket = typeof playerId === 'string' && isPropertyTradable(state, playerId, id);
 
   const buildTitle = (() => {
     if (canBuild) return `Построить филиал ($${houseCost})`;
@@ -295,7 +302,15 @@ const BackOfCard = ({ id, handleCardClick, position }: BackOfCardProps) => {
               ) : (
                 <button type="button" disabled={!canMortgage} title={mortgageTitle} onClick={e => { e.stopPropagation(); socketFunctions.mortgageProperty(id); }} className="tile-back__button">Заложить</button>
               )}
-              <button type="button" title="Выставить на открытый рынок" onClick={e => { e.stopPropagation(); handlePutOpenMarket(id); }} className="tile-back__button">Продать</button>
+              <button
+                type="button"
+                disabled={!canSellOnMarket}
+                title={canSellOnMarket ? 'Выставить на открытый рынок' : 'Сначала продайте все филиалы в отрасли'}
+                onClick={e => { e.stopPropagation(); handlePutOpenMarket(id); }}
+                className="tile-back__button"
+              >
+                Продать
+              </button>
             </section>
           )
         ) : null}

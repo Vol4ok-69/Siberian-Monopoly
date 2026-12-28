@@ -10,45 +10,28 @@ const MarketPlace = () => {
   return (
     <section className="dashboard__market-place--container">
       <h1 className="dashboard__market-place__title">The open market:</h1>
-      <section className="dashboard__market-place">
-        <section className="dashboard__market-place__block">
-          <h3 className="dashboard__market-place__subtitle">Seller</h3>
-          {state.loaded
-            ? items.map(item => (
-              <p key={item}>{openMarket[Number(item)].sellerName}</p>
-            ))
-            : null}
-        </section>
-        <section className="dashboard__market-place__block">
-          <h3 className="dashboard__market-place__subtitle">Property</h3>
-          {state.loaded
-            ? items.map(item => (
-              <p key={item}>{openMarket[Number(item)].tileName}</p>
-            ))
-            : null}
-        </section>
-        <section className="dashboard__market-place__block">
-          <h3 className="dashboard__market-place__subtitle">Price</h3>
-          {state.loaded
-            ? items.map(item => (
-              <p key={item}>
-                ${openMarket[Number(item)].price}
-              </p>
-            ))
-            : null}
-        </section>
-        <section className="dashboard__market-place__block">
-          {state.loaded
-            ? items.map(item => (
-              <div key={item} className="dashboard__market-place__buttons">
+      <div className="dashboard__market-place__scroll">
+        <div className="dashboard__market-place__row dashboard__market-place__row--head">
+          <span className="dashboard__market-place__subtitle">Seller</span>
+          <span className="dashboard__market-place__subtitle">Property</span>
+          <span className="dashboard__market-place__subtitle">Price</span>
+          <span className="dashboard__market-place__subtitle" aria-label="Действие" />
+        </div>
+        {state.loaded && items.length > 0 ? (
+          items.map(item => (
+            <div key={item} className="dashboard__market-place__row">
+              <span className="dashboard__market-place__cell">{openMarket[Number(item)].sellerName}</span>
+              <span className="dashboard__market-place__cell">{openMarket[Number(item)].tileName}</span>
+              <span className="dashboard__market-place__cell">{`$${openMarket[Number(item)].price}`}</span>
+              <span className="dashboard__market-place__buttons">
                 {openMarket[Number(item)].seller === playerId
-                  ? <p role="presentation" onClick={() => socketFunctions.removeSale(item)} className="dashboard__market-place__icon-x">❌</p>
-                  : <p role="presentation" onClick={() => socketFunctions.makeSale(item)} className="dashboard__market-place__icon-v">✓</p>}
-              </div>
-            ))
-            : null}
-        </section>
-      </section>
+                  ? <span role="presentation" onClick={() => socketFunctions.removeSale(item)} className="dashboard__market-place__icon-x">❌</span>
+                  : <span role="presentation" onClick={() => socketFunctions.makeSale(item)} className="dashboard__market-place__icon-v">✓</span>}
+              </span>
+            </div>
+          ))
+        ) : null}
+      </div>
     </section>
   );
 };

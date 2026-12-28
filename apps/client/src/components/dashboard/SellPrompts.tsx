@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { tileState } from '@monopoly/shared';
 import stateContext from '../../internal';
@@ -16,6 +16,12 @@ export default function SellPrompts() {
   const { backdropMotion, modalMotion } = useModalMotion();
   const [priceInput, setPriceInput] = useState(0);
   const [offer, setOffer] = useState(0);
+
+  useEffect(() => {
+    if (openSale) {
+      setPriceInput(tileState[openSale.tileID]?.price ?? 0);
+    }
+  }, [openSale]);
 
   const removeSellPropPrompt = () => {
     setOpenSale(false);
@@ -64,7 +70,8 @@ export default function SellPrompts() {
                     <input
                       id="open-sale-price"
                       className="open-market__sell-toast__input"
-                      onChange={e => setPriceInput(parseInt(e.target.value, 10))}
+                      value={Number.isFinite(priceInput) && priceInput > 0 ? priceInput : ''}
+                      onChange={e => setPriceInput(parseInt(e.target.value, 10) || 0)}
                       type="number"
                       min="1"
                       autoFocus

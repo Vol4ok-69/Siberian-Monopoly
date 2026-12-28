@@ -1,7 +1,6 @@
 import { useContext, useState, useEffect } from 'react';
 import type { TurnTimerSetting } from '@monopoly/shared';
 import './style/Dashboard.css';
-import MarketPlace from './MarketPlace';
 import stateContext from '../internal';
 import displayPositionsContext from '../displayPositionsContext';
 import PlayerList from './dashboard/PlayerList';
@@ -50,8 +49,6 @@ export default function Dashboard() {
   return (
     <section className="center__dashboard--container">
       <section className="center__dashboard">
-        <article className="center__dashboard--img" />
-
         <PlayerList activePlayerId={activePlayerId} />
 
         <section className="center__dashboard__block">
@@ -111,7 +108,6 @@ export default function Dashboard() {
             Справочник
           </button>
         </section>
-        <MarketPlace />
       </section>
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </section>

@@ -217,7 +217,12 @@
   position: relative;
   margin: 5vmin;
   padding: 2vw 3vw 2vw 4vw;
-  background: rgba(255, 255, 255, 0.50);
+  background: #f3f6f1;
+  color: #1c2b2b;
+  border: 1px solid #c5d1c6;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 8px 24px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
 }
 
 .tile__start {

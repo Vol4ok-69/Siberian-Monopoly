@@ -5,10 +5,13 @@
   justify-content: center;
   align-items: center;
   position: absolute;
+  top: 0;
+  left: 0;
   width: 50%;
-  height: 35%;
-  background: rgb(191, 234, 163);
+  height: 42%;
+  background: transparent;
   text-align: center;
+  color: #1c2b2b;
 }
 
 .dice__cubes {
@@ -22,26 +25,34 @@
 
 .dice__result {
   font-size: 2vmin;
+  color: #1c2b2b;
 }
 
 .dice__button {
   align-self: center;
-  background: white 0.75;
-  color: black;
-  border: 1px solid black;
+  background: #2f4f4f;
+  color: #ffffff;
+  border: 1px solid #2f4f4f;
   border-radius: 0.5vmin;
   padding: 0.5vmin 1vmin;
   font-size: 1.5vmin;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.dice__button:hover:not(:disabled) {
+  background: #233b3b;
 }
 
 .dice__button:disabled {
   align-self: center;
-  background: rgba(176, 168, 168, 0.5);
-  color: black;
-  border: 1px solid rgba(255, 0, 0, 0.50);
+  background: #cfd8d3;
+  color: #5c6f6c;
+  border: 1px solid #b8c4bd;
   border-radius: 0.5vmin;
   padding: 0.5vmin 1vmin;
   font-size: 1.5vmin;
+  cursor: not-allowed;
 }
 
 /* ---- 3D dice cube ---- */

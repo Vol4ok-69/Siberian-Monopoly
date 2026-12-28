@@ -15,6 +15,7 @@ import { tileState } from '@monopoly/shared';
 import Dice from './Dice';
 import Log from './Log';
 import Dashboard from './Dashboard';
+import MarketPlace from './MarketPlace';
 import cardFlipContext, { type CardFlipAction, type CardFlipItem } from '../cardFlipContext';
 import sellPromptContext from '../sellPromptContext';
 import type { SalePrompt } from '../types';
@@ -112,6 +113,7 @@ function Board() {
             <section className="center">
               <Dice />
               <Log />
+              <MarketPlace />
               <Dashboard />
             </section>
           </section>
