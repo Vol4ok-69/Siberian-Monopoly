@@ -18,6 +18,7 @@ import PlayerInspector from './dashboard/PlayerInspector';
 import WinnerBanner from './dashboard/WinnerBanner';
 import GuideModal from './dashboard/GuideModal';
 import MiniDiceModal from './dashboard/MiniDiceModal';
+import SoundToggle from './SoundToggle';
 
 const COLOR_LABELS: Record<string, string> = {
   black: 'Чёрный',
@@ -163,6 +164,7 @@ export default function Dashboard() {
                   >
                     {copiedLink ? 'Скопировано!' : 'Скопировать ссылку'}
                   </button>
+                  <SoundToggle className="lobby-copy-btn" />
                 </div>
                 {myPlayer ? (
                   <div className="lobby-colors" role="group" aria-label="Выбор цвета фишки">

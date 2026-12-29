@@ -33,7 +33,13 @@ export default function RestPanel({ tokensSettled = true }: { tokensSettled?: bo
 
   useEffect(() => {
     setSubmitting(false);
-  }, [show, portalPool?.length, state.turnInfo.pendingRestAction]);
+  }, [state, show]);
+
+  useEffect(() => {
+    if (!submitting) return undefined;
+    const timer = window.setTimeout(() => setSubmitting(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [submitting]);
 
   const sendRest = (payload: RestActionPayload) => {
     if (submitting) return;

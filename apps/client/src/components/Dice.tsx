@@ -53,7 +53,13 @@ export default function Dice() {
 
   useEffect(() => {
     setSubmitting(false);
-  }, [state.boardState.currentPlayer.id, state.boardState.currentPlayer.hasMoved, pendingRent?.payerId, pendingRent?.amount]);
+  }, [state]);
+
+  useEffect(() => {
+    if (!submitting) return undefined;
+    const timer = window.setTimeout(() => setSubmitting(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [submitting]);
 
   return (
     <>

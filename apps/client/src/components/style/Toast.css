@@ -1,28 +1,102 @@
-/* Bottom-centre stack of transient notifications, matching the old alert's
-   position (bottom centre, 30px offset). The container ignores pointer events
-   so it never blocks the board; individual toasts re-enable them. */
 .toast__container {
   position: fixed;
-  bottom: 30px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 12px;
+  right: 16px;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
+  width: min(360px, calc(100vw - 32px));
   z-index: 1000;
   pointer-events: none;
 }
 
 .toast {
-  background: #151515;
-  color: #ffffff;
-  padding: 10px 20px;
-  border-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  font-size: 14px;
-  line-height: 1.4;
-  text-align: center;
-  max-width: 90vw;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #d5d5d5;
+  border-left-width: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  color: #1c2b2b;
+  background: #ffffff;
   pointer-events: auto;
+  box-sizing: border-box;
+}
+
+.toast--info {
+  border-left-color: #323232;
+  background: #ffffff;
+}
+
+.toast--rare {
+  border-color: #fde68a;
+  border-left-color: #d97706;
+  background: #fffbeb;
+}
+
+.toast--global {
+  border-color: #d8b4fe;
+  border-left-color: #6a1b9a;
+  background: #f5eef8;
+}
+
+.toast--warn {
+  border-color: #fdba74;
+  border-left-color: #c2410c;
+  background: #fff7ed;
+}
+
+.toast--trade {
+  border-color: #b7d0cb;
+  border-left-color: #2f4f4f;
+  background: #eef5f3;
+}
+
+.toast__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast__title {
+  font-weight: 700;
+  margin-bottom: 2px;
+  color: #1c2b2b;
+}
+
+.toast__message {
+  color: #334141;
+  overflow-wrap: break-word;
+}
+
+.toast__close {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #5c6b6b;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.toast__close:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: #1c2b2b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: none;
+  }
 }

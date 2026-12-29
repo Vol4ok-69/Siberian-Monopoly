@@ -77,10 +77,14 @@ export const nextTurn = (state: GameState): void => {
   const hasSkipTurn = Boolean(
     curPlayer?.temporaryEffects?.some((eff) => eff.type === 'skip_turn' && eff.remainingTurns > 0),
   );
+  const pendingRareTraitNotification = state.turnInfo.lastRareTraitNotification;
   if (state.turnInfo.pendingDoubleRoll && curPlayer && !curPlayer.isJail && !hasSkipTurn) {
     const keepDoubles = state.turnInfo.consecutiveDoubles ?? 1;
     state.boardState.currentPlayer.hasMoved = false;
     state.turnInfo = { consecutiveDoubles: keepDoubles };
+    if (pendingRareTraitNotification) {
+      state.turnInfo.lastRareTraitNotification = pendingRareTraitNotification;
+    }
     state.activeTrades = {};
     sendToLog(state, `${curPlayer.name} выбросил дубль! Право на повторный бросок.`);
     return;
@@ -140,5 +144,8 @@ export const nextTurn = (state: GameState): void => {
   }
   if (pendingGlobalEventNotification) {
     state.turnInfo.lastGlobalEventNotification = pendingGlobalEventNotification;
+  }
+  if (pendingRareTraitNotification) {
+    state.turnInfo.lastRareTraitNotification = pendingRareTraitNotification;
   }
 };

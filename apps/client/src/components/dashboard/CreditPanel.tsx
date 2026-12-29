@@ -22,13 +22,15 @@ export default function CreditPanel() {
   const [term, setTerm] = useState<LoanTerm>(5);
   const [submitting, setSubmitting] = useState(false);
 
-  const currentPlayer = typeof playerId === 'string' ? state.players[playerId] : undefined;
-  const activeLoan = currentPlayer?.activeLoan;
-  const accountBalance = currentPlayer?.accountBalance;
-
   useEffect(() => {
     setSubmitting(false);
-  }, [activeLoan, accountBalance]);
+  }, [state]);
+
+  useEffect(() => {
+    if (!submitting) return undefined;
+    const timer = window.setTimeout(() => setSubmitting(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [submitting]);
 
   useEffect(() => {
     if (!open) return undefined;

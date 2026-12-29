@@ -22,7 +22,13 @@ export default function BuyPrompt({ tokenArrived }: { tokenArrived: boolean }) {
 
   useEffect(() => {
     setSubmitting(false);
-  }, [show, myPlayer?.currentTile]);
+  }, [state, show]);
+
+  useEffect(() => {
+    if (!submitting) return undefined;
+    const timer = window.setTimeout(() => setSubmitting(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [submitting]);
 
   const tile = myPlayer ? tileState[myPlayer.currentTile] : undefined;
   const isBlackFriday = state.boardState.activeGlobalEvent?.type === 'black_friday';

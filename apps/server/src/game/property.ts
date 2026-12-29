@@ -291,6 +291,13 @@ export const resolveBookmakerBet = (
     if (r < RARE_TRAIT_CHANCE_DEFAULT) {
       state.boardState.diceValue = dice;
       sendToLog(state, `${ctx.player.name}: редкая особенность букмекеров — ставка полностью отменена!`);
+      state.turnInfo.lastRareTraitNotification = {
+        kind: 'bookmaker_cancel',
+        title: 'Ставка отменена',
+        description: 'Редкая особенность букмекеров – никто никому ничего не платит.',
+        playerName: ctx.player.name,
+        tileName: tileState[ctx.tileIndex]?.streetName,
+      };
       state.turnInfo.pendingBookmakerBet = false;
       delete state.turnInfo.bookmakerDiceRoll;
       delete state.turnInfo.bookmakerTargetSum;

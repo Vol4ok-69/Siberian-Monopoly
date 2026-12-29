@@ -207,14 +207,23 @@ export const pauseTurnTimer = (room: Room): void => {
   room.state.boardState.turnEndsAt = null;
 };
 
-// Synchronise the ordinary turn timer with the current turn owner.
-// Starts a fresh full interval only when the active turn has actually transitioned to another player
-// (or restores remaining time after a trade pause for the same player).
-export const syncTurnTimer = (io: AppServer, room: Room): void => {
+// Emit and clear any pending transient event/trait notifications so they are never duplicated.
+export const flushGameNotifications = (io: AppServer, room: Room): void => {
   if (room.state.turnInfo.lastGlobalEventNotification) {
     io.to(room.id).emit('global event started', room.state.turnInfo.lastGlobalEventNotification);
     delete room.state.turnInfo.lastGlobalEventNotification;
   }
+  if (room.state.turnInfo.lastRareTraitNotification) {
+    io.to(room.id).emit('rare trait triggered', room.state.turnInfo.lastRareTraitNotification);
+    delete room.state.turnInfo.lastRareTraitNotification;
+  }
+};
+
+// Synchronise the ordinary turn timer with the current turn owner.
+// Starts a fresh full interval only when the active turn has actually transitioned to another player
+// (or restores remaining time after a trade pause for the same player).
+export const syncTurnTimer = (io: AppServer, room: Room): void => {
+  flushGameNotifications(io, room);
   if (!hasActiveTrades(room) && room.tradeTimers && room.tradeTimers.size > 0) {
     clearAllTradeTimers(room);
   }

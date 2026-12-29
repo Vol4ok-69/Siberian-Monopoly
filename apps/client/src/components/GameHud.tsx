@@ -2,6 +2,7 @@ import { useContext } from 'react';
 import { ACCELERATION_TIERS, GLOBAL_EVENT_INTERVAL_ROUNDS } from '@monopoly/shared';
 import stateContext from '../internal';
 import { formatMoney } from './dashboard/format';
+import SoundToggle from './SoundToggle';
 
 export default function GameHud() {
   const { state } = useContext(stateContext);
@@ -47,6 +48,7 @@ export default function GameHud() {
           {`${activeEvent.title} (${activeEvent.remainingRounds} р.)`}
         </span>
       ) : null}
+      <SoundToggle className="hud-badge hud-badge--neutral hud-sound-btn" />
     </header>
   );
 }

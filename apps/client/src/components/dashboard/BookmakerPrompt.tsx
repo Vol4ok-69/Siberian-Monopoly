@@ -22,7 +22,13 @@ export default function BookmakerPrompt({ tokensSettled = true }: { tokensSettle
 
   useEffect(() => {
     setSubmitting(false);
-  }, [show, state.turnInfo.pendingBookmakerBet, state.turnInfo.pendingDebtResolution]);
+  }, [state, show]);
+
+  useEffect(() => {
+    if (!submitting) return undefined;
+    const timer = window.setTimeout(() => setSubmitting(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [submitting]);
 
   const currentTile = myPlayer?.currentTile ?? 0;
   const tile = tileState[currentTile];

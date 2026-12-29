@@ -1,12 +1,26 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import type {
   GameState,
   GlobalEventNotification,
+  RareTraitNotification,
   AccelerationNotification,
+  TradeOfferDetails,
 } from '@monopoly/shared';
 import Board from './components/Board';
 import JoinForm from './components/JoinForm';
+import { useToast } from './components/Toast';
+import {
+  playDiceRoll,
+  playBuy,
+  playRent,
+  playJail,
+  playTradeRequest,
+  playRareTrait,
+  playGlobalEvent,
+  playWarning,
+  playWin,
+} from './sound';
 import stateContext from './internal';
 import type { AppSocket, SocketFunctions } from './types';
 import './App.css';
@@ -16,6 +30,16 @@ import './App.css';
 // same-origin (empty) and the Vite proxy forwards socket.io traffic.
 const socketUrl = typeof __SOCKET_URL__ !== 'undefined' ? __SOCKET_URL__ : '';
 const socket: AppSocket = io(socketUrl || undefined);
+
+const sumRentEarned = (gameState: GameState): number => {
+  const map = gameState.boardState.stats?.rentEarnedByPlayer;
+  if (!map) return 0;
+  let total = 0;
+  for (const entry of Object.values(map)) {
+    total += entry.amount;
+  }
+  return total;
+};
 
 const socketFunctions: SocketFunctions = {
   newPlayer: (name, roomId) => socket.emit('new player', name, roomId),
@@ -92,7 +116,9 @@ export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [playerId, setPlayerId] = useState<string | false>(false);
   const [joined, setJoined] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const toast = useToast();
+  const prevStateRef = useRef<GameState | null>(null);
+  const stateRef = useRef<GameState>(initialState);
 
   const handleJoin = (name: string, roomId: string) => {
     socketFunctions.newPlayer(name, roomId);
@@ -116,12 +142,6 @@ export default function App() {
       }
       setPlayerId(socket.id ?? false);
     };
-    let toastTimer: ReturnType<typeof setTimeout> | undefined;
-    const showToast = (msg: string) => {
-      setToast(msg);
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => setToast((prev) => (prev === msg ? null : prev)), 6000);
-    };
     const onSessionAssigned = (payload: { sessionToken: string; playerId: string; roomId: string }) => {
       setPlayerId(payload.playerId);
       setJoined(true);
@@ -131,19 +151,84 @@ export default function App() {
         // Ignore storage quota errors.
       }
     };
+    const onRareTrait = (ev: RareTraitNotification) => {
+      playRareTrait();
+      toast.show({
+        variant: 'rare',
+        title: `Редкое событие: ${ev.title}`,
+        message: `${ev.playerName}${ev.tileName ? ` (${ev.tileName})` : ''} – ${ev.description}`,
+        durationMs: 7000,
+      });
+    };
     const onGlobalEvent = (ev: GlobalEventNotification) => {
-      showToast(`Глобальное событие: ${ev.title} — ${ev.description}`);
+      playGlobalEvent();
+      toast.show({
+        variant: 'global',
+        title: ev.title,
+        message: ev.description,
+        durationMs: 7000,
+      });
     };
     const onAccelerationWarning = (w: AccelerationNotification) => {
-      showToast(`Через ${w.secondsUntilChange} с начнётся ступень ускорения ${w.nextTier} (налог на аренду ${Math.round(w.nextRentTax * 100)}%).`);
+      playWarning();
+      toast.show({
+        variant: 'warn',
+        title: `Ускорение партии (ступень ${w.nextTier})`,
+        message: `Через ${w.secondsUntilChange} с налог на аренду станет ${Math.round(w.nextRentTax * 100)}%, бонус «Старта» – $${w.nextPassStart}.`,
+        durationMs: 6500,
+      });
     };
-    const onUpdate = (newState: GameState) => dispatch({ type: 'updateGameState', payload: newState });
+    const onTradeRequested = (offer: TradeOfferDetails) => {
+      playTradeRequest();
+      const fromName = stateRef.current.players[offer.proposerId]?.name ?? 'Игрок';
+      toast.show({
+        variant: 'trade',
+        title: 'Входящая сделка',
+        message: `${fromName} предложил сделку${offer.isDebtBuyout ? ' (откуп)' : ''}.`,
+        durationMs: 5500,
+      });
+    };
+    const onUpdate = (newState: GameState) => {
+      const prev = prevStateRef.current;
+      prevStateRef.current = newState;
+      stateRef.current = newState;
+
+      if (prev && prev.loaded && newState.loaded && prev.boardState.gameStarted && newState.boardState.gameStarted) {
+        const diceChanged = newState.boardState.diceValue.dice1 > 0
+          && newState.boardState.diceValue.dice2 > 0
+          && (
+            newState.boardState.diceValue.dice1 !== prev.boardState.diceValue.dice1
+            || newState.boardState.diceValue.dice2 !== prev.boardState.diceValue.dice2
+            || (!prev.boardState.currentPlayer.hasMoved && newState.boardState.currentPlayer.hasMoved)
+          );
+        if (diceChanged) playDiceRoll();
+
+        if (Object.keys(newState.boardState.ownedProps).length > Object.keys(prev.boardState.ownedProps).length) {
+          playBuy();
+        }
+        if (sumRentEarned(newState) > sumRentEarned(prev)) {
+          playRent();
+        }
+        const newlyJailed = Object.entries(newState.players).some(
+          ([id, p]) => p.isJail && Boolean(prev.players[id] && !prev.players[id].isJail),
+        );
+        if (newlyJailed) playJail();
+
+        if (!prev.boardState.winner && newState.boardState.winner) {
+          playWin();
+        }
+      }
+
+      dispatch({ type: 'updateGameState', payload: newState });
+    };
 
     if (socket.connected) onConnect();
     socket.on('connect', onConnect);
     socket.on('session assigned', onSessionAssigned);
+    socket.on('rare trait triggered', onRareTrait);
     socket.on('global event started', onGlobalEvent);
     socket.on('acceleration warning', onAccelerationWarning);
+    socket.on('trade requested', onTradeRequested);
     socket.on('update', onUpdate);
 
     const preventUnload = () => false;
@@ -152,13 +237,14 @@ export default function App() {
     return () => {
       socket.off('connect', onConnect);
       socket.off('session assigned', onSessionAssigned);
+      socket.off('rare trait triggered', onRareTrait);
       socket.off('global event started', onGlobalEvent);
       socket.off('acceleration warning', onAccelerationWarning);
+      socket.off('trade requested', onTradeRequested);
       socket.off('update', onUpdate);
-      if (toastTimer) clearTimeout(toastTimer);
       if (window.onbeforeunload === preventUnload) window.onbeforeunload = null;
     };
-  }, []);
+  }, [toast]);
 
   return (
     <stateContext.Provider value={{
@@ -166,26 +252,6 @@ export default function App() {
     }}
     >
       <main className="App">
-        {toast ? (
-          <div
-            role="status"
-            style={{
-              position: 'fixed',
-              top: '12px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              zIndex: 9999,
-              padding: '8px 16px',
-              borderRadius: '8px',
-              background: '#323232',
-              color: '#fff',
-              fontSize: '13px',
-              boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
-            }}
-          >
-            {toast}
-          </div>
-        ) : null}
         {joined ? <Board /> : <JoinForm onJoin={handleJoin} />}
       </main>
     </stateContext.Provider>

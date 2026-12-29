@@ -9,6 +9,7 @@ import type {
   LoanTerm,
   ActiveTrade,
   GlobalEventNotification,
+  RareTraitNotification,
   AccelerationNotification,
   ChatMessage,
 } from './types';
@@ -79,6 +80,7 @@ export interface ServerToClientEvents {
   'trade resolved': (result: TradeResolutionDetails) => void;
   'session assigned': (payload: SessionAssignedPayload) => void;
   'global event started': (event: GlobalEventNotification) => void;
+  'rare trait triggered': (notification: RareTraitNotification) => void;
   'acceleration warning': (warning: AccelerationNotification) => void;
   'chat message': (msg: ChatMessage) => void;
   'mini dice result': (payload: MiniDiceResultPayload) => void;

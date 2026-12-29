@@ -254,4 +254,88 @@ describe('Audit Wave 2: Rare traits, debt afterEffects, mini-dice idempotency, p
       server.close();
     }
   });
+
+  it('allows rolling again immediately over Socket.IO after a double onto tile #10 (just visiting jail)', async () => {
+    const roomId = 'W2-DBL-JAIL';
+    const { server, io } = createServer();
+    registerSocketHandlers(io);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const c1: ClientSocket = ioc(`http://127.0.0.1:${port}`, { forceNew: true });
+    const c2: ClientSocket = ioc(`http://127.0.0.1:${port}`, { forceNew: true });
+
+    try {
+      const waitUp = (predicate: (s: GameState) => boolean): Promise<GameState> =>
+        new Promise((resolve, reject) => {
+          const t = setTimeout(() => {
+            c1.off('update', h);
+            reject(new Error('timeout'));
+          }, 3000);
+          const h = (s: GameState) => {
+            if (predicate(s)) {
+              clearTimeout(t);
+              c1.off('update', h);
+              resolve(s);
+            }
+          };
+          c1.on('update', h);
+        });
+
+      const j1 = waitUp((s) => Object.keys(s.players).length === 1);
+      c1.emit('new player', 'Alice', roomId);
+      await j1;
+      const j2 = waitUp((s) => Object.keys(s.players).length === 2);
+      c2.emit('new player', 'Bob', roomId);
+      await j2;
+      const st = waitUp((s) => s.boardState.gameStarted);
+      c1.emit('start game', { turnDuration: 60 });
+      await st;
+
+      const room = getRoom(roomId)!;
+      const id1 = c1.id!;
+      room.state.boardState.currentPlayer = { id: id1, hasMoved: false };
+      room.state.players[id1].currentTile = 0;
+
+      // Stub dice AFTER game start shuffle: 5+5 (double to tile 10), then 1+3 (to tile 14).
+      vi.spyOn(Math, 'random')
+        .mockReturnValueOnce(0.7) // die1 = 5
+        .mockReturnValueOnce(0.7) // die2 = 5
+        .mockReturnValueOnce(0.05) // die1 = 1
+        .mockReturnValueOnce(0.4); // die2 = 3
+
+      // 1st roll: double 5+5 -> tile 10 (jail visiting), keeps turn & clears hasMoved
+      const afterFirstRoll = waitUp((s) => s.players[id1]?.currentTile === 10);
+      c1.emit('roll dice');
+      const s1 = await afterFirstRoll;
+
+      expect(s1.boardState.currentPlayer.id).toBe(id1);
+      expect(s1.boardState.currentPlayer.hasMoved).toBe(false);
+      expect(s1.players[id1].isJail).toBe(false);
+      expect(s1.turnInfo.pendingBookmakerBet).toBeFalsy();
+      expect(s1.turnInfo.pendingRestAction).toBeFalsy();
+      expect(s1.turnInfo.pendingLoanPayment).toBeFalsy();
+      expect(s1.turnInfo.pendingDebtResolution).toBeFalsy();
+      expect(s1.turnInfo.pendingRentPayment).toBeFalsy();
+      expect(s1.turnInfo.canBuyProp).toBeFalsy();
+      expect(s1.turnInfo.consecutiveDoubles).toBe(1);
+      expect(s1.boardState.logs.some((l) => l.includes('просто посетил тюрьму'))).toBe(true);
+      expect(s1.boardState.logs.some((l) => l.includes('Право на повторный бросок'))).toBe(true);
+
+      // 2nd roll: 1+3 -> moves from tile 10 to tile 14
+      const afterSecondRoll = waitUp((s) => s.players[id1]?.currentTile === 14);
+      c1.emit('roll dice');
+      const s2 = await afterSecondRoll;
+      expect(s2.players[id1].currentTile).toBe(14);
+    } finally {
+      vi.restoreAllMocks();
+      c1.close();
+      c2.close();
+      const activeRoom = getRoom(roomId);
+      if (activeRoom) clearAllGameTimers(activeRoom);
+      deleteRoom(roomId);
+      void io.close();
+      server.close();
+    }
+  });
 });

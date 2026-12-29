@@ -125,6 +125,25 @@ export interface GlobalEventNotification {
   remainingRounds: number;
 }
 
+export interface RareTraitNotification {
+  kind:
+    | 'bookmaker_cancel'
+    | 'electronics_fine'
+    | 'social_shadow_ban'
+    | 'brewery_teleport'
+    | 'marketplace_lost_parcel'
+    | 'restaurant_food_poisoning'
+    | 'grocery_expired'
+    | 'it_hr_offer'
+    | 'car_zhiguli_start'
+    | 'car_aurus_boost'
+    | 'gamedev_wipe';
+  title: string;
+  description: string;
+  playerName: string;
+  tileName?: string;
+}
+
 export interface AccelerationNotification {
   nextTier: number;
   secondsUntilChange: number;
@@ -264,6 +283,8 @@ export interface TurnInfo {
   pendingDebtResolution?: DebtResolutionInfo;
   // Transient notification emitted to room clients once when a global event starts.
   lastGlobalEventNotification?: GlobalEventNotification;
+  // Transient notification emitted to room clients once when a rare industry trait triggers.
+  lastRareTraitNotification?: RareTraitNotification;
   // Doubles mechanic (section 8.10): 1st/2nd double grants another roll; 3rd sends to jail.
   consecutiveDoubles?: number;
   pendingDoubleRoll?: boolean;

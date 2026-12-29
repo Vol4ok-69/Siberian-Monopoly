@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import stateContext from '../../internal';
 import inspectedPlayerContext from '../../inspectedPlayerContext';
+import { playTimerTick } from '../../sound';
 import { formatMoney } from './format';
 
 // The "Players" panel: the active roster (with balances, jail/card badges and a
@@ -59,6 +60,29 @@ export default function PlayerList({ activePlayerId }: { activePlayerId: string 
   const secsLeft = showCountdown && typeof turnEndsAt === 'number'
     ? Math.max(0, Math.ceil((turnEndsAt - nowMs) / 1000))
     : null;
+
+  const myUrgentSeconds = state.loaded
+    && state.boardState.gameStarted
+    && !state.boardState.winner
+    && typeof playerId === 'string'
+    ? state.boardState.auction
+      ? (state.boardState.auction.currentTurn === playerId && (state.boardState.turnDuration ?? 90) > 0
+        ? state.boardState.auction.timer
+        : null)
+      : (state.boardState.currentPlayer.id === playerId ? secsLeft : null)
+    : null;
+
+  const lastTickSecRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (myUrgentSeconds !== null && myUrgentSeconds >= 1 && myUrgentSeconds <= 5) {
+      if (lastTickSecRef.current !== myUrgentSeconds) {
+        lastTickSecRef.current = myUrgentSeconds;
+        playTimerTick();
+      }
+    } else if (myUrgentSeconds === null || myUrgentSeconds > 5) {
+      lastTickSecRef.current = null;
+    }
+  }, [myUrgentSeconds]);
 
   return (
     <section className="center__dashboard__block center__dashboard__block--players">

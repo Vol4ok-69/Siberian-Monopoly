@@ -325,6 +325,16 @@
   border-color: #ce93d8;
 }
 
+.hud-sound-btn {
+  cursor: pointer;
+  margin-left: auto;
+  transition: background 0.15s ease;
+}
+
+.hud-sound-btn:hover {
+  background: #eef2f2;
+}
+
 .tile__start {
   border-top: 1px solid black;
   border-left: 1px solid black;
